@@ -39,6 +39,9 @@ function rules() {
   for (const id of allApps()) {
     const app = readApp(id);
     if (app.id !== id) wrong.push(`apps/${id}/app.json: its id has to be ${id}`);
+    for (const { label, center, preventOverflow } of app.windows) {
+      if (!center || !preventOverflow) wrong.push(`apps/${id}/tauri.conf.json: the window “${label}” needs "center" and "preventOverflow", or the taskbar can cover its lower edge`);
+    }
     try {
       whatsNew(app, app.version);
     } catch (problem) {

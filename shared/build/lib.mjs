@@ -28,6 +28,7 @@ export function readApp(id) {
     bundleId: tauri.identifier,
     program: tauri.mainBinaryName,
     publisher: tauri.bundle.publisher,
+    windows: tauri.app.windows ?? [],
   };
 }
 

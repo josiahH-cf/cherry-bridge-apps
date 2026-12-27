@@ -82,6 +82,10 @@ earlier updates. The installer that the person downloaded stays, and so do the
 system's own records. Windows keeps one copy of the uninstaller in the folder for
 temporary files until it cleans that folder.
 
+**The app's window.** It opens whole, above the taskbar, also on a small screen.
+Its settings have `center` and `preventOverflow` for that. Windows would otherwise
+put the lower edge behind the taskbar, where nobody sees a message.
+
 **Words on screen.** Plain English, short sentences, no jargon. Estimates always
 say "estimate".
 
