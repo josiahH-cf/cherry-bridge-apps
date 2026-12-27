@@ -1,0 +1,9 @@
+node_modules/
+target/
+dist/
+*.log
+.env*
+*.key
+*.p12
+*.pfx
+*.p8
