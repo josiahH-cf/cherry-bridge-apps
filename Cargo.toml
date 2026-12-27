@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["shared/core", "shared/desktop", "shared/check/driver", "apps/testapp"]
+# Only this part builds on a plain Linux computer. The others open windows.
+default-members = ["shared/core"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+cherry-core = { path = "shared/core" }
+cherry-desktop = { path = "shared/desktop" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2.13", features = [] }
+tauri-build = "2.8"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

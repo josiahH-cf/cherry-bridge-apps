@@ -1,0 +1,193 @@
+/* The look of every app. */
+
+:root {
+  --cherry: #a7211c;
+  --cherry-deep: #7e1814;
+  --navy: #19456e;
+  --navy-deep: #123352;
+  --desk: #f2f5f9;
+  --paper: #fff;
+  --line: #c9d3e0;
+  --ink: #1b2636;
+  --soft: #4c5a6e;
+  --canary: #fdf3c4;
+  --canary-line: #d9bf55;
+  color: var(--ink);
+  background: var(--desk);
+  font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh; /* the version and the updates below stay in sight, and the middle scrolls */
+  margin: 0;
+}
+
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--paper);
+}
+
+header {
+  border-bottom: 3px solid var(--cherry);
+}
+
+header img {
+  width: 2rem;
+  height: 2rem;
+}
+
+header h1 {
+  flex: 1;
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.25rem;
+}
+
+footer {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+footer p {
+  margin: 0;
+}
+
+#status {
+  flex: 1 1 14rem;
+  color: var(--ink);
+}
+
+main,
+#settings {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.25rem max(1.25rem, calc(50% - 22rem));
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  color: var(--navy);
+  font-size: 1.15rem;
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.card {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+.notice {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--canary-line);
+  border-radius: 0.375rem;
+  background: var(--canary);
+}
+
+.small {
+  min-height: 1.5em;
+  margin: 0.25rem 0 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 7rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #7988a0;
+  border-radius: 0.375rem;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+button {
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--navy);
+  border-radius: 0.375rem;
+  background: var(--navy);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--navy-deep);
+}
+
+button.danger {
+  border-color: var(--cherry);
+  background: var(--cherry);
+}
+
+button.danger:hover {
+  background: var(--cherry-deep);
+}
+
+button.quiet {
+  background: transparent;
+  color: var(--navy);
+}
+
+button.quiet:hover {
+  background: var(--desk);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid #2f7fc4;
+  outline-offset: 2px;
+}
+
+dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  color: inherit;
+  box-shadow: 0 1rem 3rem rgb(18 51 82 / 30%);
+}
+
+dialog::backdrop {
+  background: rgb(18 51 82 / 45%);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}

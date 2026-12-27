@@ -1,0 +1,23 @@
+{
+  "name": "cherry-bridge-apps",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "node shared/build/check.mjs",
+    "test": "node --test \"shared/**/*.test.{ts,mjs}\""
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
+    "typescript": "7.1.2"
+  }
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cherry Test</title>
+    <link rel="stylesheet" href="main.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main>
+      <div class="card">
+        <h2><label for="note">Your note</label></h2>
+        <textarea id="note" disabled></textarea>
+        <p id="saved" class="small" role="status"></p>
+      </div>
+      <div class="card">
+        <h2>A file from your home folder</h2>
+        <p>This shows if the app may read your own files. It looks for <strong>cherry-bridge-test.txt</strong>.</p>
+        <button id="read-file">Read the test file</button>
+        <p id="file" class="small" role="status"></p>
+      </div>
+    </main>
+  </body>
+</html>

@@ -4,8 +4,8 @@ Small apps for Windows and Mac from [Cherry Bridge](https://cherrybridge.ai).
 They keep their data on your own computer.
 
 **There is nothing to download yet.** We are building the way to install, update
-and remove an app first. Cherry Meter comes after that. It shows what your AI
-projects cost, and asks if they were worth it.
+and remove an app first, with a tiny test app. Cherry Meter comes after that. It
+shows what your AI projects cost, and asks if they were worth it.
 
 ## Feedback
 

@@ -1,0 +1,20 @@
+[package]
+name = "cherry-desktop"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "What every app's window can ask for: its version, updates and removal"
+
+[dependencies]
+cherry-core.workspace = true
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+# Its minor version is fixed, because `configure_client` follows the version of reqwest.
+tauri-plugin-updater = "~2.14.1"
+url = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_Packaging_Appx"] }

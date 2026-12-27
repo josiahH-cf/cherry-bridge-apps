@@ -1,0 +1,10 @@
+{
+  "id": "testapp",
+  "name": "Cherry Test",
+  "line": "Shows if installing, updating and removing works.",
+  "published": false,
+  "new": {
+    "0.1.0": ["First version."],
+    "0.1.1": ["This version is only for testing.", "Your note stays as it is."]
+  }
+}

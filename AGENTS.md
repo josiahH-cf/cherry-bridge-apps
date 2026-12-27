@@ -9,11 +9,18 @@ change anything. Its names, addresses and file formats count for every app.
 | Place | Holds |
 |---|---|
 | `apps/<app>/` | One app each |
-| `shared/` | What every app uses: the look, updates, signature checks, data and removal |
-| `.github/workflows/` | `check.yml`, `release.yml` and `lists.yml` |
+| `shared/core/` | What every app decides without a window: updates, signatures, saved data, removal. Rust, tested on any computer |
+| `shared/desktop/` | The commands that every app's window can use. Rust with Tauri |
+| `shared/ui/` | The look, the update question and the settings. TypeScript |
+| `shared/windows/` | The uninstaller's question and the Store package |
+| `shared/build/`, `shared/release/` | Scripts that build, sign, publish and launch |
+| `shared/check/` | The install check that uses the apps like a person, and its page |
+| `.github/workflows/` | `check.yml`, `release.yml`, `lists.yml` and `signing-test.yml` |
 | `docs/specs/` | What gets built next |
 
-The repository is new, so a place appears with the first change that needs it.
+`apps/testapp` is the smallest complete app. A new one starts as a copy of it: its
+`app.json` has the ID, the names and what is new in each version, and its
+`tauri.conf.json` has the version.
 
 ## Build and test
 
@@ -29,6 +36,21 @@ pass on a plain Linux computer without extra system packages and without an
 administrator password. So keep the logic apart from the code that opens a
 window. `check.yml` builds, installs and tries the apps on real Windows and Mac
 machines.
+
+You can build an app on your own Windows computer or Mac:
+
+```bash
+node shared/build/build.mjs --app testapp --for check --out out/testapp
+```
+
+The installers are then in `out/testapp/files`. Leave `shared/check/try.mjs` to the
+test machines. It changes security settings, trusts a test certificate, adds a user
+and deletes the app's data.
+
+A step of the install check is in `shared/check/steps.mjs`, or in `windows.mjs` or
+`mac.mjs` when only one system has it. Each step leaves a picture that really shows
+something. The check itself is tested on a made-up machine that can be told to do one
+thing wrong, so give a new step a wrong example there too.
 
 ## Keep these true
 

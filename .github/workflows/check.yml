@@ -1,0 +1,111 @@
+# Builds, installs and tries every app of a commit on Windows and on a Mac.
+name: Check
+run-name: Try ${{ github.sha }}
+
+on:
+  push:
+    branches: ["try/**"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build for ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: windows, machine: windows-latest }
+          - { system: mac, machine: macos-26 }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - if: matrix.system == 'mac'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Build every app
+        run: node shared/build/each.mjs shared/build/build.mjs --app {app} --for check --out out/{app}
+      - uses: actions/upload-artifact@v7
+        with: { name: "built-${{ matrix.system }}", path: out, retention-days: 3, if-no-files-found: error }
+
+  try:
+    name: Try on ${{ matrix.machine }}
+    needs: build
+    # One system goes on when the build for the other one failed.
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: windows, machine: windows-latest }
+          - { system: mac, machine: macos-26 }
+          - { system: mac, machine: macos-26-intel }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
+        with: { name: "built-${{ matrix.system }}", path: built }
+      - if: matrix.system == 'mac'
+        run: chmod +x built/*/tools/ui-driver
+      - name: Try every app
+        run: node shared/build/each.mjs shared/check/try.mjs --from built/{app} --out seen/{app}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with: { name: "seen-${{ matrix.machine }}", path: seen, retention-days: 30 }
+
+  result:
+    name: Result
+    needs: [build, try]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
+        with: { pattern: "seen-*", path: seen }
+      - uses: actions/download-artifact@v8
+        with: { pattern: "built-*", path: built }
+      - id: files
+        name: Put the installers in their folders
+        run: node shared/check/installers.mjs --built built --out installers
+      - run: node shared/check/result.mjs --seen seen --files installers/all --out result --kind check
+      - uses: actions/upload-artifact@v7
+        with: { name: result, path: result, retention-days: 30 }
+      - id: pictures
+        uses: actions/upload-artifact@v7
+        with: { path: result/pictures.html, archive: false, retention-days: 30 }
+      - id: windows
+        if: steps.files.outputs.windows
+        uses: actions/upload-artifact@v7
+        with:
+          name: installers-windows
+          path: ${{ steps.files.outputs.windows }}
+          archive: ${{ steps.files.outputs.several == 'true' }}
+          retention-days: 30
+      - id: mac
+        if: steps.files.outputs.mac
+        uses: actions/upload-artifact@v7
+        with:
+          name: installers-mac
+          path: ${{ steps.files.outputs.mac }}
+          archive: ${{ steps.files.outputs.several == 'true' }}
+          retention-days: 30
+      - name: Write the build page
+        run: node shared/check/page.mjs result
+        env:
+          PICTURES_URL: ${{ steps.pictures.outputs.artifact-url }}
+          WINDOWS_URL: ${{ steps.windows.outputs.artifact-url }}
+          MAC_URL: ${{ steps.mac.outputs.artifact-url }}

@@ -1,0 +1,157 @@
+# Builds, signs and installs one version of one app, and publishes it as a pre-release on GitHub.
+# It never touches the app list. `lists.yml` does that later.
+name: Release
+run-name: Release ${{ inputs.app }} ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      app: { description: "The app's ID, such as cherry-meter", required: true, type: string }
+      version: { description: "Its version, such as 1.0.0", required: true, type: string }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.app }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  APP: ${{ inputs.app }}
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  ready:
+    name: Can it be published?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node shared/release/release.mjs --do ready --app "$APP" --version "$VERSION"
+        env: { GH_TOKEN: "${{ github.token }}" }
+
+  build:
+    name: Build and sign for ${{ matrix.system }}
+    needs: ready
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # signs in to Azure without a stored password
+    strategy:
+      matrix:
+        include:
+          - { system: windows, machine: windows-latest }
+          - { system: mac, machine: macos-26 }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - if: matrix.system == 'windows'
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - if: matrix.system == 'windows'
+        name: Build
+        run: |
+          export WINDOWS_SIGN_COMMAND="pwsh -NoProfile -File $(cygpath -m "$PWD")/shared/release/sign-windows.ps1 %1"
+          node shared/build/build.mjs --app "$APP" --for release --out out
+        env:
+          SIGNING_ENDPOINT: ${{ vars.SIGNING_ENDPOINT }}
+          SIGNING_ACCOUNT: ${{ vars.SIGNING_ACCOUNT }}
+          SIGNING_PROFILE: ${{ vars.SIGNING_PROFILE }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATE_KEY_PASSWORD }}
+      - if: matrix.system == 'mac'
+        name: Build
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          export APPLE_API_KEY_PATH="$RUNNER_TEMP/notary.p8"
+          (umask 077 && printf '%s' "$NOTARY_KEY" > "$APPLE_API_KEY_PATH")
+          trap 'rm -f "$APPLE_API_KEY_PATH"' EXIT
+          node shared/build/build.mjs --app "$APP" --for release --out out
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ vars.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_ISSUER: ${{ vars.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ vars.APPLE_API_KEY }}
+          NOTARY_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATE_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with: { name: "built-${{ matrix.system }}", path: out, retention-days: 3, if-no-files-found: error }
+
+  try:
+    name: Install on ${{ matrix.machine }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: windows, machine: windows-latest }
+          - { system: mac, machine: macos-26 }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
+        with: { name: "built-${{ matrix.system }}", path: built }
+      - if: matrix.system == 'mac'
+        run: chmod +x built/tools/ui-driver
+      - run: node shared/check/try.mjs --from built --out "seen/$APP" --only install,open
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with: { name: "seen-${{ matrix.machine }}", path: seen, retention-days: 30 }
+
+  publish:
+    name: Publish and report
+    needs: [build, try]
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    environment: release
+    permissions:
+      contents: write # makes the pre-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with: { pattern: "seen-*", path: seen }
+      - uses: actions/download-artifact@v8
+        with: { pattern: "built-*", path: built }
+      - name: Publish the pre-release
+        run: |
+          node shared/release/release.mjs --do files --app "$APP" --version "$VERSION" --from built --out made
+          node shared/release/release.mjs --do publish --app "$APP" --version "$VERSION" --from made --seen seen
+          mv made published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATE_KEY_PASSWORD }}
+      - if: ${{ !cancelled() }}
+        run: node shared/check/result.mjs --seen seen --files published --out result --kind release --title "$APP $VERSION"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with: { name: result, path: result, retention-days: 30 }
+      - if: ${{ !cancelled() }}
+        id: pictures
+        uses: actions/upload-artifact@v7
+        with: { path: result/pictures.html, archive: false, retention-days: 30 }
+      - if: ${{ !cancelled() }}
+        name: Write the page
+        run: node shared/check/page.mjs result
+        env: { PICTURES_URL: "${{ steps.pictures.outputs.artifact-url }}" }

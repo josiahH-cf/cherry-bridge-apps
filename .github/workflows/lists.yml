@@ -1,0 +1,37 @@
+# Puts the newest published version of an app in the public list, or takes it back.
+# Only that app's entry in apps.json and its update file change.
+name: Lists
+run-name: ${{ inputs.action }} ${{ inputs.app }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      app: { description: "The app's ID, such as cherry-meter", required: true, type: string }
+      action: { description: "What to do", required: true, type: choice, options: [launch, take-back] }
+
+permissions:
+  contents: write
+
+# One run at a time, and none is cut off halfway.
+concurrency:
+  group: lists
+  cancel-in-progress: false
+
+jobs:
+  lists:
+    if: github.ref == 'refs/heads/main'
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: node shared/release/lists.mjs --app "$APP" --action "$ACTION"
+        env:
+          APP: ${{ inputs.app }}
+          ACTION: ${{ inputs.action }}
+          GH_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATE_KEY_PASSWORD }}
