@@ -3,9 +3,10 @@
 Small apps for Windows and Mac from [Cherry Bridge](https://cherrybridge.ai).
 They keep their data on your own computer.
 
-**There is nothing to download yet.** We are building the way to install, update
-and remove an app first, with a tiny test app. Cherry Meter comes after that. It
-shows what your AI projects cost, and asks if they were worth it.
+**There is nothing to download yet.** Cherry Meter is the first app, and we are
+trying it ourselves. It reads the usage that Claude Code and Codex keep on your
+computer, splits what you pay across your projects, and asks once a month if they
+were worth it. It needs no account, and your usage stays with you.
 
 ## Feedback
 

@@ -1,10 +1,11 @@
 // A Windows computer, used like a person does.
 import assert from "node:assert/strict";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { ask, belongsTo, driver, find, start } from "./machine.mjs";
-import { textOf, until } from "./steps.mjs";
+import { seconds, textOf, tidy, until } from "./steps.mjs";
 
 /** Runs a script of Windows' own shell from a file, so that no quotation mark gets lost on the way. */
 function powershell(script, options) {
@@ -14,7 +15,7 @@ function powershell(script, options) {
   try {
     return ask("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", file], { seconds: 180, ...options });
   } finally {
-    rmSync(path.dirname(file), { recursive: true, force: true });
+    tidy(path.dirname(file));
   }
 }
 const quote = (text) => `'${text.replaceAll("'", "''")}'`;
@@ -86,8 +87,13 @@ export function windowsMachine(build, { from, pictures }) {
   // Other windows of this machine would only cover ours in the pictures.
   powershell("(New-Object -ComObject Shell.Application).MinimizeAll()");
 
-  // This machine has a message of its own about its memory. It has nothing to do with us.
-  const tidyScreen = () => eyes.closeWindow("System Properties").catch(() => {});
+  // Messages of this machine about its memory and its Linux. They have nothing to do with us.
+  const tidyScreen = async () => {
+    const open = await eyes.windows().catch(() => []);
+    for (const other of ["Performance Options", "System Properties", "Welcome to Windows Subsystem for Linux"]) {
+      if (open.includes(other)) await eyes.closeWindow(other).catch(() => {});
+    }
+  };
 
   const machine = {
     ...eyes,
@@ -111,7 +117,10 @@ export function windowsMachine(build, { from, pictures }) {
       assert.ok(!inRegistry(listed.replace("HKCU", "HKLM")), "It was installed for everyone");
       return "The installer needed only clicks. It put the app in the person's own folder and in the Start menu, and asked for no administrator password.";
     },
-    stop: async () => void ask("taskkill.exe", ["/F", "/T", "/IM", `${program}.exe`], { ok: [0, 1, 128, 255] }),
+    async stop() {
+      ask("taskkill.exe", ["/F", "/T", "/IM", `${program}.exe`], { ok: [0, 1, 128, 255] });
+      await until("the app to end", async () => !(await running()), { seconds: 30 });
+    },
     async recover(file) {
       ask("taskkill.exe", ["/F", "/T", "/IM", file], { ok: [0, 1, 128, 255] });
       await machine.stop();
@@ -125,7 +134,10 @@ export function windowsMachine(build, { from, pictures }) {
       return ask("reg.exe", ["query", listed, "/v", "DisplayVersion"], { ok: [0, 1] }).match(/REG_SZ\s+(\S+)/)?.[1] ?? null;
     },
     installQuickly: async (file) => void ask(path.join(from, "files", file), ["/S"], { seconds: 300 }),
-    open: async () => void powershell(`Start-Process -FilePath ${quote(shortcut)}`),
+    async open() {
+      await tidyScreen();
+      powershell(`Start-Process -FilePath ${quote(shortcut)}`);
+    },
     close: () => eyes.closeWindow(name),
 
     async left() {
@@ -144,17 +156,84 @@ export function windowsMachine(build, { from, pictures }) {
       return [...new Set([...places, ...keys])].filter((place) => !windowsOwn.test(place)).sort();
     },
 
+    /** A page of ours opened in the person's browser. It would only cover the next pictures. */
+    async closeBrowser() {
+      await sleep(seconds(5));
+      for (const browser of ["msedge.exe", "chrome.exe", "firefox.exe", "OpenWith.exe"]) ask("taskkill.exe", ["/F", "/T", "/IM", browser], { ok: [0, 1, 128, 255] });
+    },
+    /**
+     * This machine has no email app, so a small script stands in for one and keeps the address. The
+     * browsers here offer to open email too. Then Windows asks which app it should be, so for this
+     * moment they don't offer it.
+     */
+    async emailApp(open) {
+      const [standIn, asks] = ["Email for the check", "*app to open this"];
+      const [mailto, own, ours] = ["HKCU:\\Software\\Classes\\mailto", "HKCU:\\Software\\Classes\\EmailForTheCheck", "HKCU:\\Software\\EmailForTheCheck"];
+      const folder = mkdtempSync(path.join(tmpdir(), "email-"));
+      const [script, heard] = [path.join(folder, "email.ps1"), path.join(folder, "address.txt")];
+      const command = `powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${script}" "%1"`;
+      writeFileSync(script, `\ufeffSet-Content -Path ${quote(heard)} -Value $args[0] -Encoding UTF8\n`);
+      powershell(`
+        foreach ($list in 'HKLM:\\SOFTWARE\\RegisteredApplications', 'HKLM:\\SOFTWARE\\WOW6432Node\\RegisteredApplications', 'HKCU:\\Software\\RegisteredApplications') {
+          if (-not (Test-Path $list)) { continue }
+          foreach ($name in (Get-Item $list).GetValueNames()) {
+            $links = $list.Substring(0, 6) + (Get-ItemProperty $list).$name + '\\URLAssociations'
+            try { Remove-ItemProperty -Path $links -Name mailto } catch {} # most of them have none
+          }
+        }
+        foreach ($key in ${quote(mailto)}, ${quote(own)}) {
+          New-Item -Path "$key\\shell\\open\\command" -Force | Out-Null
+          Set-ItemProperty $key '(default)' 'URL:mailto'
+          Set-ItemProperty $key 'URL Protocol' ''
+          Set-ItemProperty "$key\\shell\\open\\command" '(default)' ${quote(command)}
+        }
+        New-Item -Path '${ours}\\URLAssociations' -Force | Out-Null
+        Set-ItemProperty '${ours}' 'ApplicationName' ${quote(standIn)}
+        Set-ItemProperty '${ours}' 'ApplicationDescription' ${quote(standIn)}
+        Set-ItemProperty '${ours}\\URLAssociations' 'mailto' 'EmailForTheCheck'
+        if (-not (Test-Path 'HKCU:\\Software\\RegisteredApplications')) { New-Item 'HKCU:\\Software\\RegisteredApplications' | Out-Null }
+        Set-ItemProperty 'HKCU:\\Software\\RegisteredApplications' ${quote(standIn)} 'Software\\EmailForTheCheck'`);
+      const address = () => existsSync(heard) && readFileSync(heard, "utf8").replace("\ufeff", "").trim();
+      const asked = () => eyes.see(asks).catch(() => null);
+      const [question, quiet] = ["OpenWith.exe", { ok: [0, 1, 128, 255] }];
+      const asking = () => ask("tasklist.exe", ["/FI", `IMAGENAME eq ${question}`, "/NH"]).includes(question);
+      ask("taskkill.exe", ["/F", "/T", "/IM", question], quiet);
+      try {
+        await open();
+        let got = await until("the email app", async () => address() || ((asking() || (await asked())) && "asked"), { seconds: 60 });
+        if (got === "asked") {
+          got = await until("the email app after the question", async () => {
+            const row = (await asked())?.find((s) => s.name.startsWith(standIn));
+            if (row) await eyes.press(asks, row.name).then(() => eyes.press(asks, "Just once")).catch(() => {});
+            return address();
+          }, { seconds: 30, pause: 2000 }).catch(() => null);
+        }
+        // Windows asks this only when the app gave it an email to open.
+        if (!got) return "This test machine has no email app, so Windows asked which app should open the email.";
+        const text = decodeURIComponent(got);
+        assert.ok(text.startsWith(`mailto:info@cherrybridge.ai?subject=Problem report · ${name}`), `It opened ${text.slice(0, 80)}`);
+        assert.ok(text.includes(`App: ${name}`), "The text of the email is missing");
+        return "The email app got the whole text.";
+      } finally {
+        ask("taskkill.exe", ["/F", "/T", "/IM", question], quiet);
+        powershell(`
+          Remove-Item ${quote(mailto)}, ${quote(own)}, ${quote(ours)} -Recurse -Force
+          Remove-ItemProperty 'HKCU:\\Software\\RegisteredApplications' ${quote(standIn)}`);
+        tidy(folder);
+      }
+    },
+
     async everything() {
       const windows = await eyes.windows();
       const views = await Promise.all([name, setup, uninstaller].map(async (w) => [w, await eyes.see(w)]));
       return { windows, views: Object.fromEntries(views), left: await machine.left() };
     },
 
-    ownSteps: ({ app, ready, typeNote, hasNote, removed, data }) => [
+    ownSteps: ({ app, own, check, ready, keep, hasKept, hasNothing, removed, data }) => [
       ["uninstall in Windows and keep the data", async (take) => {
         await ready();
-        await hasNote("");
-        await typeNote();
+        await hasNothing();
+        await keep();
         await machine.close();
         await openUninstaller();
         const seen = (await eyes.see(uninstaller)).map((s) => s.name);
@@ -163,8 +242,8 @@ export function windowsMachine(build, { from, pictures }) {
         await uninstall("Keep my saved data");
         await removed(data());
         await ready();
-        await hasNote("hello");
-        return "The uninstaller asked the same question. Only the data was left, and a new install found the note.";
+        await hasKept();
+        return `The uninstaller asked the same question. Only the data was left, and a new install found ${own.kept.what}.`;
       }],
       ["uninstall in Windows and delete the data", async (take) => {
         await ready();
@@ -178,8 +257,8 @@ export function windowsMachine(build, { from, pictures }) {
       }],
       ["install without administrator rights", (take) => asOtherPerson(take)],
       ...(build.store ? [
-        ["Store package", (take) => storeCopy(app, take)],
-        ["Store copy says that its data goes with it", (take) => storeRemoval(app, typeNote, take)],
+        ["Store package", (take) => storeCopy(app, own, check, take)],
+        ["Store copy says that its data goes with it", (take) => storeRemoval(app, own, keep, take)],
       ] : []),
     ],
   };
@@ -217,7 +296,7 @@ export function windowsMachine(build, { from, pictures }) {
     } finally {
       await machine.stop();
       powershell(`Remove-LocalUser ${user}`);
-      rmSync(shared, { force: true });
+      tidy(shared);
     }
     return `The installer ran for a new Windows user without administrator rights, without showing its pages. It put the app in ${profile}, and the app opened.`;
   }
@@ -226,10 +305,8 @@ export function windowsMachine(build, { from, pictures }) {
    * Does the same program work as a Store package? Both answers are fine, as long as we know. Only a
    * test that broke by itself is no answer.
    */
-  async function storeCopy(app, take) {
+  async function storeCopy(app, own, check, take) {
     const { file, signer } = build.store;
-    const testFile = path.join(homedir(), "cherry-bridge-test.txt");
-    writeFileSync(testFile, "Hello from the home folder.\n");
     const answer = (yes, reason) => ({
       name: `Store package (${yes ? "yes, it works" : "no, it doesn't work"})`,
       store: { works: yes, reason },
@@ -254,12 +331,10 @@ export function windowsMachine(build, { from, pictures }) {
       return answer(false, "It was installed, but it didn't open.");
     }
     await app.says("The Microsoft Store updates this copy.");
-    await app.press("Read the test file");
-    const read = await until("an answer about the file", async () => textOf(await app.see()).match(/The file (says: Hello from the home folder|couldn't be read: [^.]*)/)?.[1]);
+    const problem = await own.readsHome(check);
     await take();
-    rmSync(testFile);
-    if (!read.startsWith("says")) return answer(false, `It opened, but the file in the home folder ${read}.`);
-    return answer(true, `The package was installed, opened, and read a file from the home folder on ${machine.system}. The Store itself wasn't asked.`);
+    if (problem) return answer(false, `It opened, but ${problem}.`);
+    return answer(true, `The package was installed, opened, and read what it needs from the home folder on ${machine.system}. The Store itself wasn't asked.`);
   }
 
   /** The package that Windows has installed, or nothing. */
@@ -267,20 +342,20 @@ export function windowsMachine(build, { from, pictures }) {
     return powershell(`(Get-AppxPackage ${quote(build.store.name)}).PackageFamilyName`);
   }
 
-  async function storeRemoval(app, typeNote, take) {
+  async function storeRemoval(app, own, keep, take) {
     const installed = family();
     if (!installed || !(await running())) return { leftOut: "There was no open Store copy to look at." };
     const sentence = "When you remove it, Windows deletes your saved data too.";
-    await typeNote();
+    await keep();
     await app.press("Settings");
     await app.says(sentence);
     await take();
     await machine.close();
     const saved = path.join(local, "Packages", installed);
-    assert.ok(find(saved, (file) => file === "note.json", 6).length, "The note isn't in the package's own folder");
+    assert.ok(find(saved, (file) => file === own.kept.file, 6).length, "The saved data isn't in the package's own folder");
     powershell(`Get-AppxPackage ${quote(build.store.name)} | Remove-AppxPackage`);
     await until("Windows to delete the data", async () => !existsSync(saved) && !existsSync(dataFolder), { seconds: 60 });
-    return `The settings say: “${sentence}” Then Windows removed the copy, and the note was gone too.`;
+    return `The settings say: “${sentence}” Then Windows removed the copy, and the saved data was gone too.`;
   }
 
   return machine;

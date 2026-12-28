@@ -62,13 +62,33 @@ the day they began, and usage takes the price of its own day.
 {"format": 1, "checked": "2027-01-15", "models": {"claude-opus-5-5": {"maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "prices": [{"from": "2026-10-20", "input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write_5m": 5.0, "cache_write_1h": 8.0}]}}}
 ```
 
-Usage from before a model's first known day takes that first price. A price can
-also carry `long_context` (`over`, `input_times`, `output_times`) and `speeds` for
-faster service. An app ignores fields it doesn't know and keeps working. A higher
-`format` asks the person to update.
+Usage from before a model's first known day takes that first price. A model without
+`current` is one that its maker still recommends. `"current": false` says that the
+maker sends people to a newer one, and then no app suggests it. A price can also
+carry:
+
+| Field | Holds |
+|---|---|
+| `cache_write_30m` | The price of writing to the cache where the maker has only one usual time. OpenAI's is 30 minutes |
+| `long_context` | `over`, `input_times` and `output_times`: a question with more tokens than `over` costs that much more as a whole |
+| `speeds` | A name such as `fast`, with all prices of that speed, and with its own `long_context` where it has one |
+| `regions` | A name such as `us`, with the number that multiplies every price there |
+
+A field that is missing has no price, and an app says so instead of guessing. Every
+name of a model stands in the list on its own, also the long one with a date. An app
+ignores fields it doesn't know and keeps working. A higher `format` asks the person
+to update. Cherry Meter carries the first list, `apps/meter/prices.json`.
 
 **Versions.** `X.Y.Z` for each app. Tags are `<app>-vX.Y.Z`. A published file is
 never replaced. A fix gets a new number.
+
+**What Cherry Meter reads.** It opens the `*.jsonl` files of Claude Code and Codex
+only after "Read these", and never changes, moves or deletes one. Its database holds
+the tool, the time, the model, the counts, the folder of the project and a one-way
+code of each answer. No text of a conversation, no address of a repository and no key
+goes in. In a Linux system inside Windows it runs a small helper that hands back only
+counts and leaves nothing behind. `cherry-meter-helper --check-format` shows whether
+the tools changed their files. It prints counts and unknown field names, nothing else.
 
 **Data and removal.** Each app keeps its data in the system's normal place for
 that person. A newer version reads all older data and keeps one copy before it
@@ -88,6 +108,9 @@ put the lower edge behind the taskbar, where nobody sees a message.
 
 **Words on screen.** Plain English, short sentences, no jargon. Estimates always
 say "estimate".
+
+**Everybody can use it.** Every screen works by keyboard alone, with text at twice the
+size, in light and in dark. `shared/ui/look.css` has the colors for both.
 
 **Public repository.** No internal names, run numbers or descriptions of how we
 work in code, commits, tests or release notes. Test data is made up.
@@ -120,6 +143,8 @@ also when a step fails. It holds PNG pictures and `result.json`:
 - A missing system, step, picture or file counts as not tried. That includes a step
   that names a picture which isn't there. Each system needs at least one picture.
 - Both systems have to pass, or nothing lands on `main`.
+- With several apps there is still one entry for each system. Each step then has the
+  name of its app behind it, such as `install (Cherry Meter)`.
 - A step can also have `says`, one sentence about what happened. `not_tried` lists
   everything that nobody tried, with the computers that only a person can try.
 - The page of the run shows the same, with links to the pictures and the installers.

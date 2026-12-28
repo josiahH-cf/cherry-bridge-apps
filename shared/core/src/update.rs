@@ -73,23 +73,10 @@ impl Source {
 
     /// The newest version's update file. `None` means that nothing is offered.
     pub async fn newest(&self) -> Result<Option<Value>, Problem> {
-        let client = self.careful(Client::builder()).build()?;
-        let file = self
-            .address
-            .join(&format!("{}/update.json", self.app))
-            .map_err(|_| Problem::NoAnswer)?;
-        let signature = self
-            .address
-            .join(&format!("{}/update.json.sig", self.app))
-            .map_err(|_| Problem::NoAnswer)?;
-        let Some(file) = load(&client, file).await? else {
+        let name = format!("{}/update.json", self.app);
+        let Some((file, _)) = self.signed(&name).await? else {
             return Ok(None);
         };
-        let signature = load(&client, signature).await?.ok_or(Problem::NotGenuine)?;
-        let signature = std::str::from_utf8(&signature).map_err(|_| Problem::NotGenuine)?;
-        if !genuine(&file, signature, &self.key) {
-            return Err(Problem::NotGenuine);
-        }
         // One key signs for every app, so the file also has to be about this one.
         #[derive(Deserialize)]
         struct About {
@@ -102,6 +89,24 @@ impl Source {
         serde_json::from_slice(&file)
             .map(Some)
             .map_err(|_| Problem::NotGenuine)
+    }
+
+    /// A small file below the address and its signature, when it is exactly what we signed. `None`
+    /// means that there is no such file.
+    pub async fn signed(&self, name: &str) -> Result<Option<(Vec<u8>, String)>, Problem> {
+        let client = self.careful(Client::builder()).build()?;
+        let place = |name: &str| self.address.join(name).map_err(|_| Problem::NoAnswer);
+        let Some(file) = load(&client, place(name)?).await? else {
+            return Ok(None);
+        };
+        let signature = load(&client, place(&format!("{name}.sig"))?)
+            .await?
+            .ok_or(Problem::NotGenuine)?;
+        let signature = String::from_utf8(signature).map_err(|_| Problem::NotGenuine)?;
+        if !genuine(&file, &signature, &self.key) {
+            return Err(Problem::NotGenuine);
+        }
+        Ok(Some((file, signature)))
     }
 }
 

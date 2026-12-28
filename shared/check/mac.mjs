@@ -2,12 +2,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { arch, homedir, tmpdir, userInfo } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { ask, belongsTo, driver, find, start } from "./machine.mjs";
-import { noteIn, seconds, textOf, until } from "./steps.mjs";
+import { remove, seconds, textOf, until } from "./steps.mjs";
 
 const ASKS = "CoreServicesUIAgent"; // the program that shows the Mac's own questions
 const SETTINGS = "System Settings";
@@ -24,7 +24,18 @@ export function macMachine(build, { from, pictures }) {
   const app = `/Applications/${name}.app`;
   const home = homedir();
   const dataFolder = path.join(home, "Library/Application Support", bundleId);
-  const finder = (script) => ask("osascript", ["-e", `with timeout of 120 seconds\ntell application "Finder" to ${script}\nend timeout`], { seconds: 150 });
+  const tellFinder = (script) => ask("osascript", ["-e", `with timeout of 120 seconds\ntell application "Finder" to ${script}\nend timeout`], { seconds: 150 });
+  /** On a slow test machine Finder can hang. Then it is started again and gets a second try. */
+  const finder = async (script) => {
+    try {
+      return tellFinder(script);
+    } catch (problem) {
+      if (!/timed out|ETIMEDOUT/.test(problem.message)) throw problem;
+      ask("killall", ["Finder"], { ok: [0, 1] }); // the Mac opens it again by itself
+      await sleep(seconds(10));
+      return tellFinder(script);
+    }
+  };
   const running = async () => ask("pgrep", ["-x", program], { ok: [0, 1] }) !== "";
   const quarantined = () => ask("xattr", [app]).includes("com.apple.quarantine");
   const says = (words) => eyes.see(name).then((seen) => textOf(seen).includes(words));
@@ -72,6 +83,12 @@ export function macMachine(build, { from, pictures }) {
     if (!/successive crashes = [1-9]|last terminating signal = Abort/.test(state)) return "";
     for (const word of ["bootout", "disable"]) spawnSync("launchctl", [word, service], { stdio: "ignore", timeout: 60_000 });
     return " The service that draws icons kept crashing on this test machine, so it was switched off, and some icons look plain.";
+  };
+
+  /** When the Mac's own settings crash on a test machine, its message about that takes the keyboard. */
+  const endCrashMessages = () => {
+    ask("defaults", ["write", "com.apple.CrashReporter", "DialogType", "none"]);
+    ask("pkill", ["-x", "UserNotificationCenter"], { ok: [0, 1] });
   };
 
   const endSettings = async () => {
@@ -156,31 +173,39 @@ export function macMachine(build, { from, pictures }) {
       ask("xattr", ["-w", "com.apple.quarantine", `0081;${time};Safari;${randomUUID().toUpperCase()}`, download]);
       ask("open", [download]);
       const volume = `/Volumes/${name}`;
-      await until("the disk image to open", async () => existsSync(`${volume}/${name}.app`), { seconds: 90 });
+      await until("the disk image to open", async () => existsSync(`${volume}/${name}.app`), { seconds: 240 });
       assert.ok(existsSync(`${volume}/Applications`), "The disk image doesn't show the Applications folder");
       await sleep(seconds(3)); // Finder draws its window and then the icons
       await take();
-      finder(`duplicate (POSIX file "${volume}/${name}.app" as alias) to (POSIX file "/Applications" as alias)`);
+      await finder(`duplicate (POSIX file "${volume}/${name}.app" as alias) to (POSIX file "/Applications" as alias) with replacing`);
       await until("the app in the Applications folder", async () => existsSync(`${app}/Contents/MacOS/${program}`));
       const chips = ask("lipo", ["-archs", `${app}/Contents/MacOS/${program}`]).split(" ").sort().join(" ");
       assert.equal(chips, "arm64 x86_64", "The app isn't for both chips");
       assert.ok(quarantined(), "The app lost the mark of a download");
-      finder(`eject (disk "${name}")`);
+      try {
+        tellFinder(`eject (disk "${name}")`);
+      } catch {
+        ask("hdiutil", ["detach", "-force", volume], { ok: [0, 1, 16] }); // the app is copied, so this only tidies up
+      }
       return "Finder copied the app from the disk image to the Applications folder. No password was asked. The same file is for Apple and Intel chips.";
     },
 
     /** Up to the question for the owner. That is what everybody sees until the app is signed. */
     async asksPermission(take) {
       if (ask("spctl", ["--status"], { ok: [0, 1] }).includes("disabled")) ask("sudo", ["-n", "spctl", "--global-enable"], { ok: [0, 1] });
+      endCrashMessages();
       const icons = withoutBrokenIcons();
       await warmSettings();
       start("open", [app]); // it waits until the question is answered
       const question = await until("the Mac's question about the app", async () => {
         if (await says(`Version ${build.older}`)) throw new Error("The app opened without a question.");
-        const text = textOf(await eyes.see(ASKS));
-        return text.includes(name) && (text.match(/“[^]*privacy\./)?.[0] ?? text);
-      }, { seconds: 300, pause: 2000 }); // a slow machine first looks through the whole app
-      await eyes.press(ASKS, "Done");
+        // A slow machine first looks through the whole app. Its progress names the app too.
+        const seen = await eyes.see(ASKS);
+        const text = textOf(seen);
+        if (!text.includes(name) || !seen.some((s) => s.name.trim() === "Done" && s.enabled)) return false;
+        await eyes.press(ASKS, "Done");
+        return text.match(/“[^]*privacy\./)?.[0] ?? text;
+      }, { seconds: 300, pause: 2000 });
       await openPrivacy();
       await eyes.press(SETTINGS, ALLOW);
       waiting = await until("the Mac to go on", async () => {
@@ -200,7 +225,11 @@ export function macMachine(build, { from, pictures }) {
       if (waiting === "owner") {
         const since = Date.now();
         const owner = makeOwner();
-        const arrived = await eyes.signIn(await ownerQuestion(), owner);
+        // Nothing is sent before the whole name is there, so this can be tried again.
+        const arrived = await until("the name to arrive", async () => {
+          endCrashMessages();
+          return eyes.signIn(await ownerQuestion(), owner);
+        }, { seconds: 90, pause: 3000 });
         await picture("answer.png").catch(() => {});
         const answer = await until("the Mac to take the answer", async () => {
           if (!(await ownerQuestion())) return "taken";
@@ -231,7 +260,10 @@ export function macMachine(build, { from, pictures }) {
       return `${waiting === "owner" ? "The Mac took the name and password of its owner, and then the app opened." : "Then the app opened."} The second time it opened without a question.`;
     },
 
-    stop: async () => void ask("pkill", ["-9", "-x", program], { ok: [0, 1] }),
+    async stop() {
+      ask("pkill", ["-9", "-x", program], { ok: [0, 1] });
+      await until("the app to end", async () => !(await running()), { seconds: 30 });
+    },
     async recover(file) {
       await allowByCommand();
       if (!(await machine.version())) await machine.installQuickly(file);
@@ -245,7 +277,7 @@ export function macMachine(build, { from, pictures }) {
       const place = mkdtempSync(path.join(tmpdir(), "disk-"));
       ask("hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", place, path.join(from, "files", file)], { seconds: 120 });
       try {
-        rmSync(app, { recursive: true, force: true }); // another version may be there
+        await remove(app); // another version may be there
         ask("ditto", [`${place}/${name}.app`, app], { seconds: 120 });
       } finally {
         ask("hdiutil", ["detach", "-force", place], { ok: [0, 1, 16] });
@@ -277,6 +309,23 @@ export function macMachine(build, { from, pictures }) {
       return places.filter((place) => !macOwn.test(place)).sort();
     },
 
+    /** A page of ours opened in the person's browser. It would only cover the next pictures. */
+    async closeBrowser() {
+      await sleep(seconds(5));
+      for (const browser of ["Safari", "Google Chrome", "firefox", "Microsoft Edge"]) ask("pkill", ["-9", "-x", browser], { ok: [0, 1] });
+    },
+    /** The Mac asks before an app uses the Downloads folder for the first time. */
+    async allowFolder() {
+      await eyes.press("UserNotificationCenter", "Allow").catch(() => {}); // there may be no question
+    },
+    async emailApp(open) {
+      const runs = () => ask("pgrep", ["-x", "Mail"], { ok: [0, 1] }) !== "";
+      await open();
+      await until("the Mac's email app", async () => runs(), { seconds: 60 });
+      ask("pkill", ["-9", "-x", "Mail"], { ok: [0, 1] });
+      return "The Mac's email app opened.";
+    },
+
     async everything() {
       const windows = await eyes.windows();
       const views = [];
@@ -291,18 +340,20 @@ export function macMachine(build, { from, pictures }) {
       return { windows, views: shown, left: await machine.left() };
     },
 
-    ownSteps: ({ ready, close, typeNote, hasNote }) => [
+    ownSteps: ({ own, ready, close, keep, hasKept }) => [
       ["throw it in the Trash", async (take) => {
         await ready();
-        if (noteIn(await eyes.see(name)) !== "hello") await typeNote();
+        await keep();
         await close();
-        finder(`delete (POSIX file "${app}" as alias)`);
+        await finder(`delete (POSIX file "${app}" as alias)`).catch((problem) => {
+          if (existsSync(app)) throw problem; // it is gone, and only the answer came too late
+        });
         await until("the app to go", async () => !(await machine.version()));
         assert.ok(existsSync(dataFolder), "The saved data is gone");
         await ready();
-        await hasNote("hello");
+        await hasKept();
         await take();
-        return "It didn't ask. The saved data stayed, and a new install found the note.";
+        return `It didn't ask. The saved data stayed, and a new install found ${own.kept.what}.`;
       }],
     ],
   };

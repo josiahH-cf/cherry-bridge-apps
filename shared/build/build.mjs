@@ -18,6 +18,7 @@ import { packStoreCopy } from "../windows/store.mjs";
 
 const KEY_FILE = path.join(root, "shared/update-key.pub");
 const UNIVERSAL = "universal-apple-darwin";
+const LINUX = "x86_64-unknown-linux-musl";
 /** What a release needs before anything is built, so that it never ends up unsigned. */
 const SIGNING = {
   windows: ["TAURI_SIGNING_PRIVATE_KEY", "WINDOWS_SIGN_COMMAND"],
@@ -70,6 +71,20 @@ function build(app, version, { address, key, to }) {
     signature: readFileSync(path.join(made, `${update[0]}.sig`), "utf8").trim(),
     program: path.join(root, "target", ...target, "release", app.program + (system === "windows" ? ".exe" : "")),
   };
+}
+
+/**
+ * An app for Windows can bring a program that runs in the Linux systems inside of it. It is Rust
+ * alone, so Rust's own linker makes it, and it needs nothing from the Linux system. The app's build
+ * finds it through an environment variable.
+ */
+function buildLinuxHelper({ linuxHelper }) {
+  if (!linuxHelper || system !== "windows") return;
+  const { crate, program, variable } = linuxHelper;
+  run("cargo", ["build", "--release", "--locked", "-p", crate, "--bins", "--target", LINUX], {
+    env: { ...process.env, CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: "rust-lld" },
+  });
+  process.env[variable] = path.join(root, "target", LINUX, "release", program);
 }
 
 /** The small program that reads and presses the screens in the install check. */
@@ -156,6 +171,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // The project has only PNG pictures. This makes the formats that Windows and a Mac want.
   tauri(["icon", "icon.png", "-o", "icons"], { cwd: app.folder });
   await screens(app.id);
+  buildLinuxHelper(app);
   ({ check: forCheck, release: forRelease })[given.for](app, out);
   for (const folder of readdirSync(out)) console.log(folder);
 }

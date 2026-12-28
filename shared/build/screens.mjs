@@ -3,12 +3,11 @@ import { build } from "esbuild";
 import { cp, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { readApp, root } from "./lib.mjs";
 
-const root = fileURLToPath(new URL("../..", import.meta.url));
-
-export async function screens(app) {
-  const from = path.join(root, "apps", app);
-  const to = path.join(from, "dist");
+/** Puts them into the app's own `dist`, or into another folder. */
+export async function screens(app, to = path.join(readApp(app).folder, "dist")) {
+  const from = readApp(app).folder;
   await rm(to, { recursive: true, force: true });
   await build({
     entryPoints: [path.join(from, "ui/main.ts")],

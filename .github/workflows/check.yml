@@ -31,6 +31,8 @@ jobs:
       - run: npm ci
       - if: matrix.system == 'mac'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - if: matrix.system == 'windows'
+        run: rustup target add x86_64-unknown-linux-musl # for the Linux systems inside Windows
       - name: Build every app
         run: node shared/build/each.mjs shared/build/build.mjs --app {app} --for check --out out/{app}
       - uses: actions/upload-artifact@v7
@@ -49,7 +51,7 @@ jobs:
           - { system: mac, machine: macos-26 }
           - { system: mac, machine: macos-26-intel }
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 75
+    timeout-minutes: 105
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -60,9 +62,16 @@ jobs:
         run: chmod +x built/*/tools/ui-driver
       - name: Try every app
         run: node shared/build/each.mjs shared/check/try.mjs --from built/{app} --out seen/{app}
-      - if: ${{ !cancelled() }}
+      - id: seen
+        if: ${{ !cancelled() }}
+        continue-on-error: true # the network can be away for a moment, and the next step tries again
         uses: actions/upload-artifact@v7
         with: { name: "seen-${{ matrix.machine }}", path: seen, retention-days: 30 }
+      - if: ${{ !cancelled() && steps.seen.outcome == 'failure' }}
+        run: sleep 120
+      - if: ${{ !cancelled() && steps.seen.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with: { name: "seen-${{ matrix.machine }}", path: seen, retention-days: 30, overwrite: true }
 
   result:
     name: Result

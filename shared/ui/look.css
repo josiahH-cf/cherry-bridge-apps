@@ -1,10 +1,10 @@
-/* The look of every app. */
+/* The look of every app, in light and in dark. */
 
 :root {
+  color-scheme: light dark;
   --cherry: #a7211c;
   --cherry-deep: #7e1814;
   --navy: #19456e;
-  --navy-deep: #123352;
   --desk: #f2f5f9;
   --paper: #fff;
   --line: #c9d3e0;
@@ -12,9 +12,35 @@
   --soft: #4c5a6e;
   --canary: #fdf3c4;
   --canary-line: #d9bf55;
+  --button: #19456e;
+  --button-deep: #123352;
+  --button-ink: #fff;
+  --edge: #7988a0;
+  --focus: #2f7fc4;
+  --bar: #2f6fae;
   color: var(--ink);
   background: var(--desk);
   font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cherry: #c8453f;
+    --cherry-deep: #a93530;
+    --navy: #a9cbee;
+    --desk: #10161f;
+    --paper: #18212d;
+    --line: #35445a;
+    --ink: #e6ecf4;
+    --soft: #aab7c8;
+    --canary: #332d15;
+    --canary-line: #7d6c2a;
+    --button: #a9cbee;
+    --button-deep: #c6ddf5;
+    --button-ink: #10161f;
+    --focus: #6fb1ee;
+    --bar: #4f8fd0;
+  }
 }
 
 * {
@@ -30,11 +56,13 @@ body {
   flex-direction: column;
   height: 100vh; /* the version and the updates below stay in sight, and the middle scrolls */
   margin: 0;
+  overflow-wrap: anywhere; /* a long word never leaves a small window */
 }
 
 header,
 footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1.25rem;
@@ -48,6 +76,8 @@ header {
 header img {
   width: 2rem;
   height: 2rem;
+  border-radius: 0.375rem;
+  background: #fff; /* the mark is dark, also when everything else is too */
 }
 
 header h1 {
@@ -58,7 +88,6 @@ header h1 {
 }
 
 footer {
-  flex-wrap: wrap;
   border-top: 1px solid var(--line);
   color: var(--soft);
   font-size: 0.9rem;
@@ -117,36 +146,43 @@ h3 {
   font-size: 0.875rem;
 }
 
+input:not([type="radio"], [type="checkbox"]),
+select,
+textarea {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.375rem;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+
 textarea {
   display: block;
   width: 100%;
   min-height: 7rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid #7988a0;
-  border-radius: 0.375rem;
-  background: var(--paper);
-  color: inherit;
-  font: inherit;
   resize: vertical;
 }
 
 button {
   padding: 0.45rem 1rem;
-  border: 1px solid var(--navy);
+  border: 1px solid var(--button);
   border-radius: 0.375rem;
-  background: var(--navy);
-  color: #fff;
+  background: var(--button);
+  color: var(--button-ink);
   font: inherit;
   cursor: pointer;
 }
 
 button:hover {
-  background: var(--navy-deep);
+  background: var(--button-deep);
 }
 
 button.danger {
   border-color: var(--cherry);
   background: var(--cherry);
+  color: #fff;
 }
 
 button.danger:hover {
@@ -168,7 +204,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 3px solid #2f7fc4;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -177,6 +213,7 @@ dialog {
   padding: 1.25rem 1.5rem;
   border: 1px solid var(--line);
   border-radius: 0.6rem;
+  background: var(--paper);
   color: inherit;
   box-shadow: 0 1rem 3rem rgb(18 51 82 / 30%);
 }
@@ -190,4 +227,12 @@ dialog::backdrop {
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 1rem;
+}
+
+@media (forced-colors: active) {
+  button,
+  .card,
+  .notice {
+    border-color: ButtonText;
+  }
 }

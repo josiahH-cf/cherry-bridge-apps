@@ -2,10 +2,10 @@
 //
 // `machine` is Windows or a Mac (`windows.mjs`, `mac.mjs`). It has the same words for both.
 import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { mustShow } from "./picture.mjs";
 
-export const NOTE = "hello";
 const REFUSED = "This update didn't check out, so nothing was changed";
 const LATEST = "You have the newest version.";
 const CHECK = "Check for updates";
@@ -17,7 +17,6 @@ const CHANGES = ["changed installer", "changed installer signature", "changed up
 
 /** Everything that a window says, in one line. */
 export const textOf = (seen) => (seen ?? []).flatMap((s) => [s.name, s.value ?? ""]).join(" ").replace(/\s+/g, " ");
-export const noteIn = (seen) => seen?.find((s) => s.value !== null && s.value !== undefined)?.value;
 
 /** The tests of this check are in a hurry. Everywhere else a second is a second. */
 export const seconds = (count) => count * 1000 * Number(process.env.CHECK_PATIENCE ?? 1);
@@ -38,6 +37,19 @@ export async function until(what, question, { seconds: most = 60, pause = 500 } 
   throw new Error(`Waited ${most} seconds for ${what}.${last ? ` ${last.message}` : ""}`);
 }
 
+/** Delete it and everything in it. Windows holds on to files for a moment after a program has ended. */
+export const remove = (place) =>
+  until(`${place} to go`, async () => (rmSync(place, { recursive: true, force: true }), true), { seconds: 30 });
+
+/** Delete something that only this check made. When it stays, that says nothing about the app. */
+export function tidy(place) {
+  try {
+    rmSync(place, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (problem) {
+    console.log(`This stayed: ${problem.message}`);
+  }
+}
+
 /** The app's window, used like a person does. */
 export function window(machine, build) {
   const see = () => machine.see(build.name);
@@ -48,7 +60,10 @@ export function window(machine, build) {
     says: (words, more) => until(`“${words}” in the window`, async () => textOf(await see()).includes(words), more),
     /** A button can still be on its way, so this waits for it. */
     press: (name, more) => until(`the button “${name}”`, async () => (await machine.press(build.name, name), true), { seconds: 20, ...more }),
-    note: async () => noteIn(await see()),
+    /** Replace the text in the first field, or in the one with this name. */
+    type: (text, field) => machine.type(build.name, text, field),
+    /** Scroll to a text, so that the picture has it. A picture without it still shows the app. */
+    show: (words) => machine.show?.(build.name, words).catch(() => {}),
   };
 }
 
@@ -57,8 +72,11 @@ export function window(machine, build) {
  * or `{leftOut: "why"}` when it can't be tried on this machine. The pages then say so.
  * `picture()` takes the picture at the right moment. Without it there is one at the end of the step.
  * It has to show a window, except when the app is gone: `picture({ window: false })`.
+ *
+ * `own` is the app's own `check.mjs`. Its `kept` is what a person leaves in the app, with `make`,
+ * `there` and `gone`. `prepare` runs before everything, and `steps` come after the first opening.
  */
-export function planned(machine, build, server) {
+export function planned(machine, build, server, own) {
   const app = window(machine, build);
   const { name, older, newer } = build;
 
@@ -83,19 +101,18 @@ export function planned(machine, build, server) {
     }
     await open(version);
   };
-  const hasNote = async (wanted) => {
-    await until(`the note “${wanted}”`, async () => (await app.note()) === wanted, { seconds: 20 });
+  const { kept } = own;
+  const check = { app, machine, build, open: () => open(older), close, stop: () => machine.stop(), textOf };
+  const hasKept = () => until(kept.what, () => kept.there(check), { seconds: 30 });
+  const hasNothing = () => until(`the app without ${kept.what}`, () => kept.gone(check), { seconds: 30 });
+  const keep = async () => {
+    // What was saved can need a moment until it is on the screen.
+    await until("the saved data, or none", async () => (await kept.there(check)) || (await kept.gone(check)), { seconds: 60 });
+    if (!(await kept.there(check))) await kept.make(check);
   };
-  const typeNote = async () => {
-    await until("the empty note", async () => (await app.note()) !== undefined);
-    // Another window can take the keyboard away for a moment. Each try replaces what is there.
-    await until("the note to be typed", async () => (await machine.type(name, NOTE), true), { seconds: 30 });
-    await app.says("Saved on this computer.");
-  };
-  const readyWithNote = async (version) => {
+  const readyWithKept = async (version) => {
     await ready(version);
-    await until("the note", async () => (await app.note()) !== undefined);
-    if ((await app.note()) !== NOTE) await typeNote();
+    await keep();
   };
   const removed = async (left) => {
     await until("the app to go", async () => {
@@ -120,17 +137,19 @@ export function planned(machine, build, server) {
       return `It shows “Version ${older}”.`;
     }],
 
-    ["type a note", async (picture) => {
-      await typeNote();
+    ...(own.steps?.(check) ?? []),
+
+    [kept.step, async (picture) => {
+      await keep();
       await picture();
       await close();
       await open(older);
-      await hasNote(NOTE);
-      return `The note “${NOTE}” is still there after closing and opening.`;
+      await hasKept();
+      return `After closing and opening, ${kept.what} is still there.`;
     }],
 
     ["find the update", async (picture) => {
-      await readyWithNote();
+      await readyWithKept();
       await app.press(CHECK);
       await app.says(LATEST);
       server.offer("good");
@@ -145,7 +164,7 @@ export function planned(machine, build, server) {
     }],
 
     ["lose the connection halfway", async (picture) => {
-      await readyWithNote();
+      await readyWithKept();
       server.offer("good");
       server.breakOff(true);
       await app.press(CHECK);
@@ -159,34 +178,34 @@ export function planned(machine, build, server) {
       await app.says(`${name} ${newer} is ready`, { seconds: 120 });
       await app.press("Not now");
       await app.says(`Version ${older}`);
-      await hasNote(NOTE);
-      return `Version ${older} opened as before with the note, and offered the update again.`;
+      await hasKept();
+      return `Version ${older} opened as before with ${kept.what}, and offered the update again.`;
     }],
 
     ...CHANGES.map((change) => [`refuse an update (${change})`, async (picture) => {
-      await readyWithNote();
+      await readyWithKept();
       server.offer(change);
       await app.press(CHECK);
       if (change.startsWith("changed installer")) await app.press("Update");
       await app.says(REFUSED, { seconds: 120 });
       await picture();
-      await hasNote(NOTE);
+      await hasKept();
       server.offer("none");
       await close();
       await open(older);
-      await hasNote(NOTE);
-      return `It said “${REFUSED}”. Version ${older} still opens with the note.`;
+      await hasKept();
+      return `It said “${REFUSED}”. Version ${older} still opens with ${kept.what}.`;
     }]),
 
     ["update", async () => {
-      await readyWithNote();
+      await readyWithKept();
       server.offer("good");
       await app.press(CHECK);
       await app.press("Update");
       await app.says(`Version ${newer}`, { seconds: 240 });
-      await hasNote(NOTE);
+      await hasKept();
       server.offer("none");
-      return `It opened again as version ${newer}, and the note “${NOTE}” is still there.`;
+      return `It opened again as version ${newer}, and ${kept.what} is still there.`;
     }],
 
     ["settings say what happens to the data", async () => {
@@ -211,30 +230,30 @@ export function planned(machine, build, server) {
     }],
 
     ["remove and keep the data", async (picture) => {
-      await readyWithNote(newer);
+      await readyWithKept(newer);
       await app.press("Settings");
       await app.press(`Remove ${name}`);
       await app.press(KEEP);
       await removed(data());
       await ready();
-      await hasNote(NOTE);
+      await hasKept();
       await picture();
-      return `Only the data was left. A new install found the note “${NOTE}”.`;
+      return `Only the data was left. A new install found ${kept.what}.`;
     }],
 
     ["remove and delete the data", async (picture) => {
-      await readyWithNote();
+      await readyWithKept();
       await app.press("Settings");
       await app.press(`Remove ${name}`);
       await app.press(DELETE);
       await removed([]);
       await picture({ window: false });
       await ready();
-      await hasNote("");
-      return `Nothing was left. ${machine.leftByTheSystem} A new install starts without a note.`;
+      await hasNothing();
+      return `Nothing was left. ${machine.leftByTheSystem} A new install starts without it.`;
     }],
 
-    ...machine.ownSteps({ app, ready, close, typeNote, hasNote, removed, data }),
+    ...machine.ownSteps({ app, own, check, ready, close, keep, hasKept, hasNothing, removed, data }),
   ];
   return steps;
 }
@@ -243,11 +262,12 @@ export function planned(machine, build, server) {
  * Do every step. One that fails doesn't stop the others, because each brings the app back first.
  * When the app can't be installed in any way there is nothing to try, and the rest stays "not tried".
  */
-export async function trySteps(machine, build, server, { only, log = console.log } = {}) {
+export async function trySteps(machine, build, server, own, { only, log = console.log } = {}) {
   const done = [];
   const leftOut = {};
   let help = ""; // what the machine did for the next step, because the one before didn't happen
-  const steps = planned(machine, build, server).filter(([name]) => !only || only.includes(name));
+  await own.prepare?.();
+  const steps = planned(machine, build, server, own).filter(([name]) => !only || only.includes(name));
   for (const [name, act] of steps) {
     const file = `${String(done.length + 1).padStart(2, "0")}-${name.replace(/[^a-z0-9]+/gi, "-").replace(/-$/, "").toLowerCase()}.png`;
     let picture = null;

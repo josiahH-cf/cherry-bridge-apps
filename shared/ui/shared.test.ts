@@ -32,7 +32,7 @@ async function open(copy: About["copy"], answers: Answers = {}, save?: () => Pro
     },
   });
   const { start } = await import("./shared.ts");
-  await start({ save });
+  await start({ save, beforeRemoval: "Print it first." });
   await waits();
   const shown = () => {
     const from = document.querySelector("dialog") ?? document.body;
@@ -121,7 +121,7 @@ test("the settings say what happens to the data without that question", async ()
   assert.match((await says("mac")).shown(), /in the Trash instead, it doesn't ask\. Your saved data stays on this Mac\./);
   assert.match((await says("windows")).shown(), /Windows asks the same/);
   const store = await says("store");
-  assert.match(store.shown(), /When you remove it, Windows deletes your saved data too\./);
+  assert.match(store.shown(), /When you remove it, Windows deletes your saved data too\. Print it first\./);
   await assert.rejects(store.press("Remove Cherry Test"), /There is no button/);
 });
 

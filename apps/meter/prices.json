@@ -1,0 +1,307 @@
+{
+  "format": 1,
+  "checked": "2026-12-27",
+  "models": {
+    "claude-fable-5-2": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-11-09", "input": 8.0, "output": 40.0, "cache_read": 0.2, "cache_write_5m": 10.0, "cache_write_1h": 16.0, "speeds": {"fast": {"input": 16.0, "output": 80.0, "cache_read": 0.4, "cache_write_5m": 20.0, "cache_write_1h": 32.0}}, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-mythos-5-2": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-11-09", "input": 8.0, "output": 40.0, "cache_read": 0.2, "cache_write_5m": 10.0, "cache_write_1h": 16.0, "speeds": {"fast": {"input": 16.0, "output": 80.0, "cache_read": 0.4, "cache_write_5m": 20.0, "cache_write_1h": 32.0}}, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-fable-5-1": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-09-01", "input": 10.0, "output": 50.0, "cache_read": 0.25, "cache_write_5m": 12.5, "cache_write_1h": 20.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-mythos-5-1": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-09-01", "input": 10.0, "output": 50.0, "cache_read": 0.25, "cache_write_5m": 12.5, "cache_write_1h": 20.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-fable-5": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-06-09", "input": 10.0, "output": 50.0, "cache_read": 1.0, "cache_write_5m": 12.5, "cache_write_1h": 20.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-mythos-5": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-06-09", "input": 10.0, "output": 50.0, "cache_read": 1.0, "cache_write_5m": 12.5, "cache_write_1h": 20.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-opus-5-6": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-12-21", "input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write_5m": 5.0, "cache_write_1h": 8.0, "speeds": {"fast": {"input": 8.0, "output": 40.0, "cache_read": 0.4, "cache_write_5m": 10.0, "cache_write_1h": 16.0}}, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-opus-5-5": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-09-22", "input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write_5m": 5.0, "cache_write_1h": 8.0, "speeds": {"fast": {"input": 8.0, "output": 40.0, "cache_read": 0.4, "cache_write_5m": 10.0, "cache_write_1h": 16.0}}, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-opus-5": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-07-24", "input": 5.0, "output": 25.0, "cache_read": 0.5, "cache_write_5m": 6.25, "cache_write_1h": 10.0, "speeds": {"fast": {"input": 10.0, "output": 50.0, "cache_read": 1.0, "cache_write_5m": 12.5, "cache_write_1h": 20.0}}, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-opus-4-8": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-05-28", "input": 5.0, "output": 25.0, "cache_read": 0.5, "cache_write_5m": 6.25, "cache_write_1h": 10.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-opus-4-7": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-04-16", "input": 5.0, "output": 25.0, "cache_read": 0.5, "cache_write_5m": 6.25, "cache_write_1h": 10.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-opus-4-6": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-02-05", "input": 5.0, "output": 25.0, "cache_read": 0.5, "cache_write_5m": 6.25, "cache_write_1h": 10.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-opus-4-5": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "current": false,
+      "prices": [
+        {"from": "2025-11-24", "input": 5.0, "output": 25.0, "cache_read": 0.5, "cache_write_5m": 6.25, "cache_write_1h": 10.0}
+      ]
+    },
+    "claude-opus-4-5-20251101": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "current": false,
+      "prices": [
+        {"from": "2025-11-24", "input": 5.0, "output": 25.0, "cache_read": 0.5, "cache_write_5m": 6.25, "cache_write_1h": 10.0}
+      ]
+    },
+    "claude-opus-4-1": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "current": false,
+      "prices": [
+        {"from": "2025-08-05", "input": 15.0, "output": 75.0, "cache_read": 1.5, "cache_write_5m": 18.75, "cache_write_1h": 30.0}
+      ]
+    },
+    "claude-opus-4-1-20250805": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "current": false,
+      "prices": [
+        {"from": "2025-08-05", "input": 15.0, "output": 75.0, "cache_read": 1.5, "cache_write_5m": 18.75, "cache_write_1h": 30.0}
+      ]
+    },
+    "claude-opus-4-0": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "current": false,
+      "prices": [
+        {"from": "2025-05-22", "input": 15.0, "output": 75.0, "cache_read": 1.5, "cache_write_5m": 18.75, "cache_write_1h": 30.0}
+      ]
+    },
+    "claude-opus-4-20250514": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "current": false,
+      "prices": [
+        {"from": "2025-05-22", "input": 15.0, "output": 75.0, "cache_read": 1.5, "cache_write_5m": 18.75, "cache_write_1h": 30.0}
+      ]
+    },
+    "claude-sonnet-5-6": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-12-21", "input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write_5m": 2.5, "cache_write_1h": 4.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-sonnet-5-5": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-09-28", "input": 2.0, "output": 10.0, "cache_read": 0.2, "cache_write_5m": 2.5, "cache_write_1h": 4.0, "regions": {"us": 1.1}},
+        {"from": "2026-10-07", "input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write_5m": 2.5, "cache_write_1h": 4.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-sonnet-5": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-06-30", "input": 2.0, "output": 10.0, "cache_read": 0.2, "cache_write_5m": 2.5, "cache_write_1h": 4.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-sonnet-4-6": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-02-17", "input": 3.0, "output": 15.0, "cache_read": 0.3, "cache_write_5m": 3.75, "cache_write_1h": 6.0, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-sonnet-4-5": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "current": false,
+      "prices": [
+        {"from": "2025-09-29", "input": 3.0, "output": 15.0, "cache_read": 0.3, "cache_write_5m": 3.75, "cache_write_1h": 6.0}
+      ]
+    },
+    "claude-sonnet-4-5-20250929": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "current": false,
+      "prices": [
+        {"from": "2025-09-29", "input": 3.0, "output": 15.0, "cache_read": 0.3, "cache_write_5m": 3.75, "cache_write_1h": 6.0}
+      ]
+    },
+    "claude-sonnet-4-0": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "current": false,
+      "prices": [
+        {"from": "2025-05-22", "input": 3.0, "output": 15.0, "cache_read": 0.3, "cache_write_5m": 3.75, "cache_write_1h": 6.0}
+      ]
+    },
+    "claude-sonnet-4-20250514": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "current": false,
+      "prices": [
+        {"from": "2025-05-22", "input": 3.0, "output": 15.0, "cache_read": 0.3, "cache_write_5m": 3.75, "cache_write_1h": 6.0}
+      ]
+    },
+    "claude-haiku-5-5": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2026-10-07", "input": 0.1, "output": 0.5, "cache_read": 0.01, "cache_write_5m": 0.125, "cache_write_1h": 0.2, "long_context": {"over": 100000, "input_times": 5.0, "output_times": 5.0}, "regions": {"us": 1.1}}
+      ]
+    },
+    "claude-haiku-4-5": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2025-10-15", "input": 1.0, "output": 5.0, "cache_read": 0.1, "cache_write_5m": 1.25, "cache_write_1h": 2.0}
+      ]
+    },
+    "claude-haiku-4-5-20251001": {
+      "maker": "anthropic", "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "prices": [
+        {"from": "2025-10-15", "input": 1.0, "output": 5.0, "cache_read": 0.1, "cache_write_5m": 1.25, "cache_write_1h": 2.0}
+      ]
+    },
+    "gpt-6.3-astra": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-12-11", "input": 8.0, "output": 40.0, "cache_read": 0.4, "cache_write_30m": 10.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 16.0, "output": 80.0, "cache_read": 0.8, "cache_write_30m": 20.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-6.2-astra": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-11-17", "input": 8.0, "output": 40.0, "cache_read": 0.4, "cache_write_30m": 10.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 16.0, "output": 80.0, "cache_read": 0.8, "cache_write_30m": 20.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}, "ultrafast": {"input": 24.0, "output": 120.0, "cache_read": 1.2, "cache_write_30m": 30.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}},
+        {"from": "2027-03-01", "input": 8.0, "output": 40.0, "cache_read": 0.4, "cache_write_30m": 10.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 16.0, "output": 80.0, "cache_read": 0.8, "cache_write_30m": 20.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}, "ultrafast": {"input": 48.0, "output": 240.0, "cache_read": 2.4, "cache_write_30m": 60.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-6.2-sol": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-11-17", "input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write_30m": 2.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write_30m": 5.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}, "ultrafast": {"input": 6.0, "output": 30.0, "cache_read": 0.3, "cache_write_30m": 7.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}},
+        {"from": "2027-03-01", "input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write_30m": 2.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write_30m": 5.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}, "ultrafast": {"input": 12.0, "output": 60.0, "cache_read": 0.6, "cache_write_30m": 15.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-6.1-terra": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-10-26", "input": 1.0, "output": 5.0, "cache_read": 0.05, "cache_write_30m": 1.25, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write_30m": 2.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-6.1-sol": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-09-29", "input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write_30m": 2.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write_30m": 5.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}, "ultrafast": {"input": 12.0, "output": 60.0, "cache_read": 0.6, "cache_write_30m": 15.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-6-luna": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-09-22", "input": 0.1, "output": 0.5, "cache_read": 0.01, "cache_write_30m": 0.125, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 0.2, "output": 1.0, "cache_read": 0.02, "cache_write_30m": 0.25, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-6-sol": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-09-22", "input": 2.0, "output": 10.0, "cache_read": 0.2, "cache_write_30m": 2.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 4.0, "output": 20.0, "cache_read": 0.4, "cache_write_30m": 5.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-6-astra": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-09-03", "input": 10.0, "output": 50.0, "cache_read": 1.0, "cache_write_30m": 12.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 20.0, "output": 100.0, "cache_read": 2.0, "cache_write_30m": 25.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}, "ultrafast": {"input": 60.0, "output": 300.0, "cache_read": 6.0, "cache_write_30m": 75.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-5.6-sol": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-07-09", "input": 5.0, "output": 30.0, "cache_read": 0.5, "cache_write_30m": 6.25, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 10.0, "output": 60.0, "cache_read": 1.0, "cache_write_30m": 12.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}},
+        {"from": "2026-08-21", "input": 4.0, "output": 20.0, "cache_read": 0.4, "cache_write_30m": 5.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 8.0, "output": 40.0, "cache_read": 0.8, "cache_write_30m": 10.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}},
+        {"from": "2026-11-22", "input": 5.0, "output": 30.0, "cache_read": 0.5, "cache_write_30m": 6.25, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 10.0, "output": 60.0, "cache_read": 1.0, "cache_write_30m": 12.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-5.6-terra": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-07-09", "input": 2.5, "output": 15.0, "cache_read": 0.25, "cache_write_30m": 3.125, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 5.0, "output": 30.0, "cache_read": 0.5, "cache_write_30m": 6.25, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}},
+        {"from": "2026-07-30", "input": 2.0, "output": 12.0, "cache_read": 0.2, "cache_write_30m": 2.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 4.0, "output": 24.0, "cache_read": 0.4, "cache_write_30m": 5.0, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-5.6-luna": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-07-09", "input": 1.0, "output": 6.0, "cache_read": 0.1, "cache_write_30m": 1.25, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 2.0, "output": 12.0, "cache_read": 0.2, "cache_write_30m": 2.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}},
+        {"from": "2026-07-30", "input": 0.2, "output": 1.2, "cache_read": 0.02, "cache_write_30m": 0.25, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 0.4, "output": 2.4, "cache_read": 0.04, "cache_write_30m": 0.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}}}}
+      ]
+    },
+    "gpt-5.5": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-04-24", "input": 5.0, "output": 30.0, "cache_read": 0.5, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 12.5, "output": 75.0, "cache_read": 1.25}}}
+      ]
+    },
+    "gpt-5.4": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-03-05", "input": 2.5, "output": 15.0, "cache_read": 0.25, "long_context": {"over": 272000, "input_times": 2.0, "output_times": 1.5}, "speeds": {"fast": {"input": 5.0, "output": 30.0, "cache_read": 0.5}}}
+      ]
+    },
+    "gpt-5.4-mini": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-03-17", "input": 0.75, "output": 4.5, "cache_read": 0.075, "speeds": {"fast": {"input": 1.5, "output": 9.0, "cache_read": 0.15}}}
+      ]
+    },
+    "gpt-5.4-nano": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2026-03-17", "input": 0.2, "output": 1.25, "cache_read": 0.02}
+      ]
+    },
+    "gpt-5.3-codex": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/models/gpt-5.3-codex", "current": false,
+      "prices": [
+        {"from": "2026-02-24", "input": 1.75, "output": 14.0, "cache_read": 0.175}
+      ]
+    },
+    "gpt-5.2-codex": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/models/gpt-5.2-codex", "current": false,
+      "prices": [
+        {"from": "2026-01-14", "input": 1.75, "output": 14.0, "cache_read": 0.175}
+      ]
+    },
+    "gpt-5.2": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2025-12-11", "input": 1.75, "output": 14.0, "cache_read": 0.175, "speeds": {"fast": {"input": 3.5, "output": 28.0, "cache_read": 0.35}}}
+      ]
+    },
+    "gpt-5.1-codex-max": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/models/gpt-5.1-codex-max", "current": false,
+      "prices": [
+        {"from": "2025-12-04", "input": 1.25, "output": 10.0, "cache_read": 0.125}
+      ]
+    },
+    "gpt-5.1": {
+      "maker": "openai", "source": "https://developers.openai.com/api/docs/pricing",
+      "prices": [
+        {"from": "2025-11-13", "input": 1.25, "output": 10.0, "cache_read": 0.125, "speeds": {"fast": {"input": 2.5, "output": 20.0, "cache_read": 0.25}}}
+      ]
+    }
+  }
+}

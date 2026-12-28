@@ -1,6 +1,6 @@
 // The install check and its pages, tried on a machine that exists only here.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -8,6 +8,7 @@ import { mustShow } from "./picture.mjs";
 import { build, desktop, empty, pretend, withWindow } from "./pretend.mjs";
 import { MACHINES, PEOPLE, gather, picturePage, problems, resultJson, summary } from "./result.mjs";
 import { trySteps } from "./steps.mjs";
+import * as testapp from "../../apps/testapp/check.mjs";
 
 const folder = () => mkdtempSync(path.join(tmpdir(), "check-test-"));
 
@@ -16,7 +17,7 @@ process.env.CHECK_PATIENCE = "0.005";
 
 async function check(wrong) {
   const { machine, server } = pretend(folder(), wrong);
-  const seen = await trySteps(machine, build, server, { log() {} });
+  const seen = await trySteps(machine, build, server, testapp, { log() {} });
   return { ...seen, failed: seen.steps.filter((step) => !step.passed).map((step) => step.name) };
 }
 
@@ -111,6 +112,27 @@ test("the page has both files, the Store answer, the real names and what nobody 
   assert.deepEqual(result.systems.map(({ passed }) => passed), [true, true, true]);
   assert.deepEqual(result.not_tried, PEOPLE);
   assert.equal(result.systems[0].steps[0].picture, "windows-latest-testapp/01-install.png");
+});
+
+test("two apps on one machine are one entry, and each step names its app", () => {
+  const place = seen();
+  for (const machine of Object.keys(MACHINES)) {
+    const from = path.join(place, `seen-${machine}`, "testapp");
+    const to = path.join(place, `seen-${machine}`, "cherry-meter");
+    cpSync(from, to, { recursive: true });
+    const other = JSON.parse(readFileSync(path.join(to, "seen.json"), "utf8"));
+    if (machine === "macos-26") other.steps[0].passed = false;
+    writeFileSync(path.join(to, "seen.json"), JSON.stringify({ ...other, app: "cherry-meter", name: "Cherry Meter" }));
+  }
+  const gathered = gather(place);
+  const { systems } = resultJson("c0ffee", gathered, []);
+  assert.equal(systems.length, 3);
+  assert.deepEqual(systems.map(({ passed }) => passed), [true, false, true]);
+  assert.deepEqual(systems[2].steps.map(({ name, picture }) => [name, picture]), [
+    ["install (Cherry Meter)", "macos-26-intel-cherry-meter/01-install.png"],
+    ["install (Cherry Test)", "macos-26-intel-testapp/01-install.png"],
+  ]);
+  assert.match(page(gathered), /Cherry Meter: Yes\. It opened\. Cherry Test: Yes\. It opened\./);
 });
 
 test("a Mac that was never tried is named, and nothing “works everywhere”", () => {

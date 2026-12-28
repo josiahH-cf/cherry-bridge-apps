@@ -5,13 +5,15 @@ import path from "node:path";
 import { allApps, readApp, root, whatsNew } from "./lib.mjs";
 
 const node = process.execPath;
+/** Everything that builds without a window. */
+const crates = ["cherry-core", "meter-core", "meter-reader"].flatMap((name) => ["-p", name]);
 const parts = {
   "The screens have no type errors": [node, "node_modules/typescript/bin/tsc"],
-  "The scripts and screens do what they say": [node, "--test", "shared/**/*.test.ts", "shared/**/*.test.mjs"],
+  "The scripts and screens do what they say": [node, "--test", "{apps,shared}/**/*.test.{ts,mjs}"],
   "The Rust code is formatted": ["cargo", "fmt", "--all", "--check"],
   // One after the other, because both use the same build folder.
-  "The logic is right": ["cargo", "test", "--quiet", "--locked", "-p", "cherry-core"],
-  "The logic has no warnings": ["cargo", "clippy", "--quiet", "--locked", "-p", "cherry-core", "--all-targets", "--", "-D", "warnings"],
+  "The logic is right": ["cargo", "test", "--quiet", "--locked", ...crates],
+  "The logic has no warnings": ["cargo", "clippy", "--quiet", "--locked", ...crates, "--all-targets", "--", "-D", "warnings"],
 };
 
 const run = (command) =>
@@ -38,9 +40,10 @@ function rules() {
   }
   for (const id of allApps()) {
     const app = readApp(id);
-    if (app.id !== id) wrong.push(`apps/${id}/app.json: its id has to be ${id}`);
+    const place = path.relative(root, app.folder);
+    if (!/^[a-z][a-z0-9-]*$/.test(id)) wrong.push(`${place}/app.json: “${id}” is no ID`);
     for (const { label, center, preventOverflow } of app.windows) {
-      if (!center || !preventOverflow) wrong.push(`apps/${id}/tauri.conf.json: the window “${label}” needs "center" and "preventOverflow", or the taskbar can cover its lower edge`);
+      if (!center || !preventOverflow) wrong.push(`${place}/tauri.conf.json: the window “${label}” needs "center" and "preventOverflow", or the taskbar can cover its lower edge`);
     }
     try {
       whatsNew(app, app.version);

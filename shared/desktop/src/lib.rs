@@ -4,6 +4,7 @@
 //! `plugins.cherry` in the app's `tauri.conf.json`.
 
 mod about;
+mod open;
 mod remove;
 mod update;
 
@@ -16,6 +17,7 @@ use tauri::{
 };
 
 pub use about::*;
+pub use open::*;
 pub use remove::*;
 pub use update::*;
 
@@ -108,6 +110,11 @@ pub fn plugin<R: Runtime>() -> TauriPlugin<R, impl DeserializeOwned> {
             Ok(())
         })
         .build()
+}
+
+/// Our address for lists and updates, and whose signature counts there.
+pub fn source<R: Runtime>(app: &AppHandle<R>) -> cherry_core::update::Source {
+    update::source(app, &app.state::<Shared>())
 }
 
 /// The folder for everything that this app saves.

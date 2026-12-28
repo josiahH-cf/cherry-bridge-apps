@@ -21,6 +21,8 @@ type Problem = "no-answer" | "not-genuine" | "not-installed";
 interface Options {
   /** Runs before this copy closes for an update or a removal, so nothing typed gets lost. */
   save?: () => Promise<void>;
+  /** How a person can keep what matters to them, where Windows deletes the saved data without asking. */
+  beforeRemoval?: string;
 }
 
 const NOT_GENUINE = "This update didn't check out, so nothing was changed.";
@@ -41,7 +43,7 @@ const INSTALLING: Record<Problem, string> = {
 export function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   options: { id?: string; className?: string; text?: string; click?: () => void } = {},
-  ...children: Node[]
+  ...children: (Node | string)[]
 ): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   if (options.id) element.id = options.id;
@@ -56,7 +58,7 @@ export function make<K extends keyof HTMLElementTagNameMap>(
  * Fill the window around the app's own `<main>`. Resolves when the window can be used. The look for
  * a newer version goes on after that.
  */
-export async function start({ save = async () => {} }: Options = {}): Promise<About> {
+export async function start({ save = async () => {}, beforeRemoval }: Options = {}): Promise<About> {
   const about = await invoke<About>("about");
   const main = document.querySelector("main")!;
   const settings = make("section", { id: "settings" });
@@ -74,7 +76,7 @@ export async function start({ save = async () => {} }: Options = {}): Promise<Ab
   main.before(make("header", {}, mark, make("h1", { text: about.name }), open));
   main.after(settings);
 
-  settings.append(make("h2", { text: "Settings" }), removal(about, save));
+  settings.append(make("h2", { text: "Settings" }), removal(about, save, beforeRemoval));
   settings.after(updates(about, save));
 
   if (about.copy === "mac-not-installed") {
@@ -156,12 +158,12 @@ function words(from: Record<Problem, string>, problem: unknown): string {
   return from[problem as Problem] ?? from["not-installed"];
 }
 
-function removal({ name, copy }: About, save: () => Promise<void>): HTMLElement {
+function removal({ name, copy }: About, save: () => Promise<void>, before?: string): HTMLElement {
   const part = make("div", { className: "card" }, make("h3", { text: "Remove this app" }));
   const say = (text: string, className?: string) => part.append(make("p", { text, className }));
   if (copy === "store") {
     say(`This copy came from the Microsoft Store. Windows removes it, and it doesn't ask first.`);
-    say("When you remove it, Windows deletes your saved data too.", "notice");
+    say(`When you remove it, Windows deletes your saved data too.${before ? ` ${before}` : ""}`, "notice");
     return part;
   }
   if (copy === "mac-not-installed" || copy === "loose") {
@@ -209,7 +211,7 @@ function askRemoval(name: string, save: () => Promise<void>) {
 }
 
 /** A question over the whole window. */
-function ask(title: string, text: Node[], buttons: HTMLButtonElement[]): HTMLDialogElement {
+export function ask(title: string, text: Node[], buttons: HTMLButtonElement[]): HTMLDialogElement {
   document.querySelector("dialog")?.remove();
   const heading = make("h2", { id: "question", text: title });
   const dialog = make("dialog", {}, heading, ...text, make("div", { className: "buttons" }, ...buttons));

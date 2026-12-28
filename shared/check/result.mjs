@@ -53,7 +53,7 @@ export function gather(seenFolder, machines = MACHINES) {
         notTried.push({ name: words, why: found.missing });
         continue;
       }
-      systems.push({ ...found, folder: path.join(folder, app), key: `${machine}-${app}` });
+      systems.push({ ...found, folder: path.join(folder, app), key: `${machine}-${app}`, machine });
       for (const step of found.missing) notTried.push({ name: `“${step}” on ${found.name}`, why: found.leftOut[step] ?? "" });
       for (const step of found.steps) {
         if (step.passed === null) notTried.push({ name: `“${step.name}” on ${found.name}`, why: "Its picture is missing." });
@@ -64,18 +64,21 @@ export function gather(seenFolder, machines = MACHINES) {
   return { systems, notTried, passed: everything && systems.every((system) => system.passed) };
 }
 
+/** One entry for each machine. With several apps, each step says which one it is about. */
 export function resultJson(commit, { systems, notTried }, files) {
+  const machines = [...new Set(systems.map(({ machine }) => machine))].map((machine) => systems.filter((s) => s.machine === machine));
+  const several = machines.some((apps) => apps.length > 1);
   return {
     commit,
-    systems: systems.map(({ name, passed, steps, key }) => ({
-      name,
-      passed,
-      steps: steps.map((step) => ({
-        name: step.name,
+    systems: machines.map((apps) => ({
+      name: apps[0].name,
+      passed: apps.every(({ passed }) => passed),
+      steps: apps.flatMap(({ steps, key, title }) => steps.map((step) => ({
+        name: several ? `${step.name} (${title})` : step.name,
         passed: step.passed,
         ...(step.picture && { picture: `${key}/${step.picture}` }),
         ...(step.says && { says: step.says }),
-      })),
+      }))),
     })),
     files,
     not_tried: [...notTried.map(({ name }) => name), ...PEOPLE],
@@ -95,9 +98,10 @@ const mark = (passed) => (passed === true ? "✅" : passed === false ? "❌ fail
 const cell = (text) => String(text ?? "").replaceAll("|", "\\|").replace(/\s+/g, " ");
 
 export function storeAnswer(systems) {
-  const tried = systems.flatMap((s) => s.steps.filter((step) => step.store).map((step) => step.store));
+  const tried = systems.flatMap(({ title, steps }) => steps.filter((step) => step.store).map(({ store }) => ({ title, ...store })));
   if (!tried.length) return "We don't know yet. It was not tried.";
-  return `${tried[0].works ? "Yes" : "No"}. ${tried[0].reason}`;
+  const name = (title) => (tried.length > 1 ? `${title}: ` : "");
+  return tried.map(({ title, works, reason }) => `${name(title)}${works ? "Yes" : "No"}. ${reason}`).join(" ");
 }
 
 /** The build page on GitHub. The pictures are one click away, because GitHub shows none of ours here. */

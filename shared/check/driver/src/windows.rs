@@ -40,27 +40,90 @@ impl Eyes {
     }
 
     fn window(&self, title: &str) -> Result<Option<IUIAutomationElement>> {
-        let found = windows().into_iter().find(|(_, name)| name.trim() == title);
+        let found = match title.strip_prefix('*') {
+            Some(words) => windows()
+                .into_iter()
+                .find(|(window, _)| self.says(*window, words).unwrap_or(false)),
+            None => windows().into_iter().find(|(_, name)| name.trim() == title),
+        };
         // SAFETY: a window that has closed since then gives an error.
         found
             .map(|(window, _)| unsafe { self.0.ElementFromHandle(window) })
             .transpose()
     }
 
+    fn says(&self, window: HWND, words: &str) -> Result<bool> {
+        // SAFETY: a window that has closed since then gives an error.
+        let window = unsafe { self.0.ElementFromHandle(window) }?;
+        Ok(self.all(&window)?.iter().any(|e| name(e).contains(words)))
+    }
+
     /// The window and everything in it.
     fn inside(&self, title: &str) -> Answer<Vec<IUIAutomationElement>> {
         let window = self.window(title)?.ok_or("there is no such window")?;
+        Ok(self.all(&window)?)
+    }
+
+    /// A web page inside of a window can be reached on two ways, and then Windows doesn't see that
+    /// both lead to the same thing.
+    fn same(&self, one: &IUIAutomationElement, other: &IUIAutomationElement) -> bool {
+        // SAFETY: every call only reads from live COM objects.
+        unsafe {
+            let place = |e: &IUIAutomationElement| e.CurrentBoundingRectangle().ok();
+            self.0
+                .CompareElements(one, other)
+                .is_ok_and(|same| same.as_bool())
+                || (kind(one) == kind(other)
+                    && name(one) == name(other)
+                    && place(one) == place(other))
+        }
+    }
+
+    /// Its middle, when a person sees it there and nothing covers it.
+    fn middle(
+        &self,
+        window: &IUIAutomationElement,
+        element: &IUIAutomationElement,
+    ) -> Result<Option<POINT>> {
+        // SAFETY: every call only reads from live COM objects.
+        unsafe {
+            let place = element.CurrentBoundingRectangle()?;
+            let middle = POINT {
+                x: (place.left + place.right) / 2,
+                y: (place.top + place.bottom) / 2,
+            };
+            let seen = place.right > place.left && place.bottom > place.top;
+            let root = GetAncestor(WindowFromPoint(middle), GA_ROOT);
+            if !seen || root != window.CurrentNativeWindowHandle()? {
+                return Ok(None);
+            }
+            // The first answer of a web page is a guess, and the second one is what is there.
+            let _ = self.0.ElementFromPoint(middle);
+            sleep(Duration::from_millis(100));
+            let above = self.0.RawViewWalker()?;
+            let mut there = self.0.ElementFromPoint(middle);
+            // Its own text or picture can be on top of it.
+            for _ in 0..8 {
+                let Ok(one) = there else { break };
+                if self.same(&one, element) {
+                    return Ok(Some(middle));
+                }
+                there = above.GetParentElement(&one);
+            }
+            Ok(None)
+        }
+    }
+
+    fn all(&self, window: &IUIAutomationElement) -> Result<Vec<IUIAutomationElement>> {
         // SAFETY: every call only reads from live COM objects.
         unsafe {
             let found = window.FindAll(TreeScope_Subtree, &self.0.CreateTrueCondition()?)?;
-            Ok((0..found.Length()?)
-                .map(|i| found.GetElement(i))
-                .collect::<Result<_>>()?)
+            (0..found.Length()?).map(|i| found.GetElement(i)).collect()
         }
     }
 }
 
-/// Every window on the screen with its title.
+/// Every window on the screen with its title, the front one first.
 fn windows() -> Vec<(HWND, String)> {
     extern "system" fn add(window: HWND, found: LPARAM) -> BOOL {
         // SAFETY: `found` is the list below, and it lives until `EnumWindows` has ended.
@@ -68,7 +131,7 @@ fn windows() -> Vec<(HWND, String)> {
             let found = &mut *(found.0 as *mut Vec<(HWND, String)>);
             let mut title = [0; 512];
             let length = GetWindowTextW(window, &mut title) as usize;
-            if length > 0 && IsWindowVisible(window).as_bool() {
+            if IsWindowVisible(window).as_bool() {
                 found.push((window, String::from_utf16_lossy(&title[..length])));
             }
         }
@@ -133,21 +196,24 @@ pub fn see(title: &str) -> Answer<Option<Vec<Seen>>> {
 
 pub fn press(title: &str, wanted: &str) -> Answer<()> {
     let eyes = Eyes::open()?;
-    let found = eyes
-        .inside(title)?
-        .into_iter()
-        .find(|e| {
-            let pressed = [
-                UIA_ButtonControlTypeId,
-                UIA_RadioButtonControlTypeId,
-                UIA_CheckBoxControlTypeId,
-                UIA_HyperlinkControlTypeId,
-            ];
+    let inside = eyes.inside(title)?;
+    let find = |pressed: &[UIA_CONTROLTYPE_ID]| {
+        let fits = |e: &&IUIAutomationElement| {
             pressed.contains(&kind(e)) && name(e).trim() == wanted && enabled(e)
-        })
-        .ok_or_else(|| format!("nothing named “{wanted}” can be pressed"))?;
+        };
+        inside.iter().find(fits).cloned()
+    };
+    let found = find(&[
+        UIA_ButtonControlTypeId,
+        UIA_RadioButtonControlTypeId,
+        UIA_CheckBoxControlTypeId,
+        UIA_HyperlinkControlTypeId,
+    ])
+    // The row around a button can have the same name, so it comes after all of them.
+    .or_else(|| find(&[UIA_ListItemControlTypeId]))
+    .ok_or_else(|| format!("nothing named “{wanted}” can be pressed"))?;
     let window = eyes.window(title)?.ok_or("there is no such window")?;
-    if click(&window, &found)? {
+    if click(&eyes, &window, &found)? && chosen(&found) {
         return Ok(());
     }
     // Something covers it, or it is outside of the screen. A screen reader can still press it.
@@ -170,6 +236,21 @@ pub fn press(title: &str, wanted: &str) -> Answer<()> {
     Ok(())
 }
 
+/// One of several choices has to be chosen after a click. Everything else says nothing about it.
+fn chosen(element: &IUIAutomationElement) -> bool {
+    if kind(element) != UIA_RadioButtonControlTypeId {
+        return true;
+    }
+    sleep(Duration::from_millis(200));
+    // SAFETY: the pattern belongs to a live element.
+    unsafe {
+        element
+            .GetCurrentPatternAs::<IUIAutomationSelectionItemPattern>(UIA_SelectionItemPatternId)
+            .and_then(|option| option.CurrentIsSelected())
+            .is_ok_and(|yes| yes.as_bool())
+    }
+}
+
 /// Bring a window to the front.
 fn to_front(window: HWND) {
     // SAFETY: a window that has closed since then only gives an error.
@@ -184,20 +265,26 @@ fn to_front(window: HWND) {
 }
 
 /// Click in the middle of it with the mouse. Returns false when a person couldn't do that.
-fn click(window: &IUIAutomationElement, element: &IUIAutomationElement) -> Result<bool> {
-    // SAFETY: it only asks where things are, and moves the mouse there.
+fn click(
+    eyes: &Eyes,
+    window: &IUIAutomationElement,
+    element: &IUIAutomationElement,
+) -> Result<bool> {
+    // SAFETY: it only asks where things are, scrolls, and moves the mouse there.
     unsafe {
-        let window = window.CurrentNativeWindowHandle()?;
-        to_front(window);
-        let place = element.CurrentBoundingRectangle()?;
-        let middle = POINT {
-            x: (place.left + place.right) / 2,
-            y: (place.top + place.bottom) / 2,
-        };
-        let seen = place.right > place.left && place.bottom > place.top;
-        if !seen || GetAncestor(WindowFromPoint(middle), GA_ROOT) != window {
-            return Ok(false);
+        to_front(window.CurrentNativeWindowHandle()?);
+        // What is scrolled away still has a place, but something else is there now.
+        if element.CurrentIsOffscreen().is_ok_and(|yes| yes.as_bool()) {
+            let _ = into_sight(element);
         }
+        let mut middle = eyes.middle(window, element)?;
+        if middle.is_none() {
+            let _ = into_sight(element);
+            middle = eyes.middle(window, element)?;
+        }
+        let Some(middle) = middle else {
+            return Ok(false);
+        };
         SetCursorPos(middle.x, middle.y)?;
     }
     sleep(Duration::from_millis(150));
@@ -207,15 +294,41 @@ fn click(window: &IUIAutomationElement, element: &IUIAutomationElement) -> Resul
     Ok(true)
 }
 
-pub fn type_text(title: &str, wanted: &str) -> Answer<()> {
+fn into_sight(element: &IUIAutomationElement) -> Result<()> {
+    // SAFETY: the pattern belongs to a live element.
+    unsafe {
+        element
+            .GetCurrentPatternAs::<IUIAutomationScrollItemPattern>(UIA_ScrollItemPatternId)?
+            .ScrollIntoView()?;
+    }
+    sleep(Duration::from_millis(300));
+    Ok(())
+}
+
+/// Bring the first thing with this text into sight.
+pub fn show(title: &str, wanted: &str) -> Answer<()> {
+    let eyes = Eyes::open()?;
+    let found = eyes
+        .inside(title)?
+        .into_iter()
+        .find(|e| name(e).contains(wanted))
+        .ok_or_else(|| format!("nothing says “{wanted}”"))?;
+    Ok(into_sight(&found)?)
+}
+
+/// Type into the field with this name, or into the first one.
+pub fn type_text(title: &str, wanted: &str, field: Option<&str>) -> Answer<()> {
     let eyes = Eyes::open()?;
     let window = eyes.window(title)?.ok_or("there is no such window")?;
     let field = eyes
         .inside(title)?
         .into_iter()
-        .find(|e| kind(e) == UIA_EditControlTypeId && enabled(e))
-        .ok_or("there is no text field")?;
-    click(&window, &field)?;
+        .find(|e| {
+            let right = field.is_none_or(|field| name(e).trim() == field);
+            kind(e) == UIA_EditControlTypeId && enabled(e) && right
+        })
+        .ok_or("there is no such text field")?;
+    click(&eyes, &window, &field)?;
     // SAFETY: the element is alive. The keys go to the window in front, which is this one now.
     unsafe { field.SetFocus()? };
     sleep(Duration::from_millis(500));
@@ -306,5 +419,6 @@ pub fn close(title: &str) -> Answer<()> {
 }
 
 pub fn list() -> Answer<Vec<String>> {
-    Ok(windows().into_iter().map(|(_, title)| title).collect())
+    let titles = windows().into_iter().map(|(_, title)| title);
+    Ok(titles.filter(|title| !title.is_empty()).collect())
 }

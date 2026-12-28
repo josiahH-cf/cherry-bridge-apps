@@ -119,14 +119,18 @@ impl Element {
         self.set(attribute, CFBoolean::true_value().as_CFTypeRef())
     }
 
-    fn press(&self) -> Answer<()> {
+    fn act(&self, action: &str) -> i32 {
         // SAFETY: the element and the name are alive.
-        let answer = unsafe {
+        unsafe {
             AXUIElementPerformAction(
                 self.0.as_CFTypeRef(),
-                CFString::new("AXPress").as_concrete_TypeRef(),
+                CFString::new(action).as_concrete_TypeRef(),
             )
-        };
+        }
+    }
+
+    fn press(&self) -> Answer<()> {
+        let answer = self.act("AXPress");
         // A button that closes its own program can't answer any more (-25204).
         if answer == 0 || answer == -25204 {
             Ok(())
@@ -227,12 +231,32 @@ pub fn press(name: &str, wanted: &str) -> Answer<()> {
         .press()
 }
 
-pub fn type_text(name: &str, wanted: &str) -> Answer<()> {
+/// Bring the first thing with this text into sight.
+pub fn show(name: &str, wanted: &str) -> Answer<()> {
+    let program = program(name)?.ok_or("there is no such program")?;
+    let found = inside(&program)
+        .into_iter()
+        .find(|element| element.name().contains(wanted))
+        .ok_or_else(|| format!("nothing says “{wanted}”"))?;
+    let answer = found.act("AXScrollToVisible");
+    sleep(Duration::from_millis(300));
+    if answer == 0 {
+        Ok(())
+    } else {
+        Err(format!("scrolling to it answered {answer}").into())
+    }
+}
+
+/// Type into the field with this name, or into the first one.
+pub fn type_text(name: &str, wanted: &str, field: Option<&str>) -> Answer<()> {
     let program = program(name)?.ok_or("there is no such program")?;
     let field = inside(&program)
         .into_iter()
-        .find(|element| element.is_field() && element.enabled())
-        .ok_or("there is no text field")?;
+        .find(|element| {
+            let right = field.is_none_or(|field| element.name().trim() == field);
+            element.is_field() && element.enabled() && right
+        })
+        .ok_or("there is no such text field")?;
     program.switch_on("AXFrontmost");
     sleep(Duration::from_millis(500));
     field.switch_on("AXFocused");
@@ -323,13 +347,19 @@ pub fn sign_in(window: &str, name: &str, secret: &str) -> Answer<String> {
         .filter(Element::is_field)
         .partition(Element::is_secret);
     let password = secrets.first().ok_or("it asks for no password")?;
-    if let Some(field) = names.first()
-        && field.text("AXValue").as_deref() != Some(name)
-    {
-        press_keys(field, name)?;
-        let now = field.text("AXValue");
-        if now.as_deref() != Some(name) {
-            return Err(format!("the name now says {now:?}").into());
+    if let Some(field) = names.first() {
+        let says = || field.text("AXValue");
+        if says().as_deref() != Some(name) {
+            press_keys(field, name)?;
+        }
+        if says().as_deref() != Some(name) {
+            // Another window had the keyboard.
+            program.switch_on("AXFrontmost");
+            sleep(Duration::from_millis(500));
+            press_keys(field, name)?;
+        }
+        if says().as_deref() != Some(name) {
+            return Err(format!("the name now says {:?}", says()).into());
         }
     }
     press_keys(password, secret)?;

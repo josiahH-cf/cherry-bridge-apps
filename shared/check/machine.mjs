@@ -39,7 +39,10 @@ export function driver(program) {
   return {
     see: async (window) => JSON.parse(await use("see", window)),
     press: (window, name) => use("press", window, name),
-    type: (window, text) => use("type", window, text),
+    /** Into the first field, or into the one with this name. */
+    type: (window, text, name) => use("type", window, text, ...(name ? [name] : [])),
+    /** Scroll to a text, so that the picture has it. */
+    show: (window, text) => use("show", window, text),
     signIn: (window, { name, secret }) => run(["sign-in", window, name], { UI_SECRET: secret }).then((said) => said.trim()),
     closeWindow: (window) => use("close", window),
     windows: async () => JSON.parse(await use("list")),

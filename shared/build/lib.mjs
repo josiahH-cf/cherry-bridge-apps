@@ -14,12 +14,19 @@ export const TEST_ADDRESS = "http://127.0.0.1:41873/apps/";
 
 export const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 
+/** The folder of each app, by the app's ID. The folder can have a shorter name. */
+const folders = () =>
+  new Map(
+    readdirSync(path.join(root, "apps"))
+      .map((name) => path.join(root, "apps", name))
+      .filter((folder) => existsSync(path.join(folder, "app.json")))
+      .map((folder) => [readJson(path.join(folder, "app.json")).id, folder]),
+  );
+
 /** Everything about one app: `app.json` and what matters from its `tauri.conf.json`. */
 export function readApp(id) {
-  if (!/^[a-z][a-z0-9-]*$/.test(id ?? "") || !existsSync(path.join(root, "apps", id))) {
-    throw new Error(`There is no app “${id}”.`);
-  }
-  const folder = path.join(root, "apps", id);
+  const folder = folders().get(id);
+  if (!folder) throw new Error(`There is no app “${id}”.`);
   const tauri = readJson(path.join(folder, "tauri.conf.json"));
   return {
     ...readJson(path.join(folder, "app.json")),
@@ -32,8 +39,7 @@ export function readApp(id) {
   };
 }
 
-export const allApps = () =>
-  readdirSync(path.join(root, "apps")).filter((id) => existsSync(path.join(root, "apps", id, "app.json")));
+export const allApps = () => [...folders().keys()];
 
 /** What is new in a version, as one or two plain sentences. */
 export function whatsNew(app, version) {

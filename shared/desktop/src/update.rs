@@ -54,7 +54,7 @@ pub async fn install_update<R: Runtime>(
     app.restart()
 }
 
-fn source<R: Runtime>(app: &AppHandle<R>, shared: &Shared) -> Source {
+pub(crate) fn source<R: Runtime>(app: &AppHandle<R>, shared: &Shared) -> Source {
     // Tauri checks the installer with this same key.
     let key = &app.config().plugins.0["updater"]["pubkey"];
     Source {

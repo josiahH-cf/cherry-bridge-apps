@@ -1,0 +1,21 @@
+[package]
+name = "meter-reader"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Finds and counts what Claude Code and Codex write down. Rust only, so it also runs inside a Linux system on Windows"
+
+[[bin]]
+name = "cherry-meter-helper"
+path = "src/main.rs"
+
+[dependencies]
+jiff = { workspace = true }
+memchr = "2"
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+
+[dev-dependencies]
+tempfile = "3"

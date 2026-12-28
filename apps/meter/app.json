@@ -1,0 +1,10 @@
+{
+  "id": "cherry-meter",
+  "name": "Cherry Meter",
+  "line": "See what your AI projects cost, and if they were worth it.",
+  "published": true,
+  "linuxHelper": { "crate": "meter-reader", "program": "cherry-meter-helper", "variable": "METER_HELPER" },
+  "new": {
+    "1.0.0": ["First version."]
+  }
+}

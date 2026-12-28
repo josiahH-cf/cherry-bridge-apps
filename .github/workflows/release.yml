@@ -63,6 +63,7 @@ jobs:
       - if: matrix.system == 'windows'
         name: Build
         run: |
+          rustup target add x86_64-unknown-linux-musl # for the Linux systems inside Windows
           export WINDOWS_SIGN_COMMAND="pwsh -NoProfile -File $(cygpath -m "$PWD")/shared/release/sign-windows.ps1 %1"
           node shared/build/build.mjs --app "$APP" --for release --out out
         env:

@@ -1,0 +1,21 @@
+[package]
+name = "cherry-meter"
+version = "0.0.0" # tauri.conf.json has the real one
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Shows what each AI project cost, and asks if it was worth it"
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+cherry-core.workspace = true
+cherry-desktop.workspace = true
+jiff.workspace = true
+meter-core.workspace = true
+meter-reader.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+# Its settings are read when the app starts, so it is added here too.
+tauri-plugin-updater = "~2.14.1"
